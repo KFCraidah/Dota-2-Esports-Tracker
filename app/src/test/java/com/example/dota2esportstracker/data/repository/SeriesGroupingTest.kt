@@ -51,6 +51,19 @@ class SeriesGroupingTest {
     }
 
     @Test
+    fun `sums the playing time of every game in the series`() {
+        val games = listOf(
+            game(1, 100, 1, "Navi", 2, "Liquid", radiantWin = true).copy(durationSeconds = 2145),
+            game(2, 200, 2, "Liquid", 1, "Navi", radiantWin = true).copy(durationSeconds = 3070),
+            game(3, 300, 2, "Liquid", 1, "Navi", radiantWin = true).copy(durationSeconds = 1531),
+        )
+
+        val series = games.groupIntoSeries().single()
+
+        assertEquals(6746, series.totalDurationSeconds)
+    }
+
+    @Test
     fun `orders games oldest first regardless of input order`() {
         val games = listOf(
             game(3, 300, 2, "Liquid", 1, "Navi", radiantWin = false),

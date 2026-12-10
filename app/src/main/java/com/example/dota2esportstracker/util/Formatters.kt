@@ -5,12 +5,28 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Formats a match duration as `m:ss`, for example 1625 seconds -> "27:05". */
+/** Formats a single game's duration as `m:ss`, for example 1625 -> "27:05". */
 fun formatDuration(totalSeconds: Int): String {
     val safeSeconds = totalSeconds.coerceAtLeast(0)
     val minutes = safeSeconds / 60
     val seconds = safeSeconds % 60
     return String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
+}
+
+/** A duration split into whole hours and the remaining whole minutes. */
+data class DurationParts(val hours: Int, val minutes: Int)
+
+/**
+ * Splits a total playing time for display. A Bo5 can run well over two hours,
+ * so the `m:ss` form used for a single game becomes unreadable; the series
+ * card shows hours and minutes instead. Seconds are dropped, not rounded.
+ */
+fun durationParts(totalSeconds: Int): DurationParts {
+    val safeSeconds = totalSeconds.coerceAtLeast(0)
+    return DurationParts(
+        hours = safeSeconds / 3600,
+        minutes = (safeSeconds % 3600) / 60,
+    )
 }
 
 /**

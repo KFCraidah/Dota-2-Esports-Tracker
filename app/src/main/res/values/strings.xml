@@ -19,10 +19,8 @@
     <string name="series_versus">%1$s vs %2$s</string>
     <string name="series_back">Back</string>
     <string name="series_not_found">This series is not loaded any more. Go back and refresh the list.</string>
-    <plurals name="series_game_count">
-        <item quantity="one">%d game</item>
-        <item quantity="other">%d games</item>
-    </plurals>
+    <string name="series_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="series_duration_minutes">%1$d min</string>
 
     <!-- Errors -->
     <string name="error_no_network">No internet connection. Check your network and try again.</string>

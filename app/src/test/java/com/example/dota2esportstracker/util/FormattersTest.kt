@@ -20,6 +20,28 @@ class FormattersTest {
     }
 
     @Test
+    fun `splits a series duration into hours and minutes`() {
+        // A three game Bo3: 35:45 + 51:10 + 25:31 = 1 h 52 min.
+        assertEquals(DurationParts(hours = 1, minutes = 52), durationParts(2145 + 3070 + 1531))
+    }
+
+    @Test
+    fun `reports zero hours for a short series`() {
+        assertEquals(DurationParts(hours = 0, minutes = 27), durationParts(1625))
+    }
+
+    @Test
+    fun `drops leftover seconds instead of rounding up`() {
+        // 7199 seconds is one second short of two hours.
+        assertEquals(DurationParts(hours = 1, minutes = 59), durationParts(7199))
+    }
+
+    @Test
+    fun `treats a negative total as zero`() {
+        assertEquals(DurationParts(hours = 0, minutes = 0), durationParts(-5))
+    }
+
+    @Test
     fun `formats start time in Finnish style`() {
         // 1796934611 is 2026-12-10 20:30:11 UTC.
         val formatted = formatStartTime(

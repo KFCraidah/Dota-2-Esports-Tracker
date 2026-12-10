@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,6 +37,7 @@ import com.example.dota2esportstracker.data.repository.SeriesFormat
 import com.example.dota2esportstracker.data.repository.groupIntoSeries
 import com.example.dota2esportstracker.ui.preview.previewGames
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
+import com.example.dota2esportstracker.util.durationParts
 import com.example.dota2esportstracker.util.formatStartTime
 
 /**
@@ -215,17 +215,25 @@ private fun SeriesCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Total playing time, which the games-won score does not
+                // already tell the reader.
                 Text(
-                    text = pluralStringResource(
-                        R.plurals.series_game_count,
-                        series.games.size,
-                        series.games.size,
-                    ),
+                    text = seriesDurationText(series.totalDurationSeconds),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun seriesDurationText(totalSeconds: Int): String {
+    val (hours, minutes) = durationParts(totalSeconds)
+    return if (hours > 0) {
+        stringResource(R.string.series_duration_hours_minutes, hours, minutes)
+    } else {
+        stringResource(R.string.series_duration_minutes, minutes)
     }
 }
 

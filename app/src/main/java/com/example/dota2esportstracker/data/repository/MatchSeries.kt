@@ -53,6 +53,9 @@ data class MatchSeries(
     /** Start of the most recent game, which is what the list shows. */
     val latestStartTimeEpochSeconds: Long get() = games.last().startTimeEpochSeconds
 
+    /** Playing time of every game added up, excluding the breaks between them. */
+    val totalDurationSeconds: Int get() = games.sumOf { it.durationSeconds }
+
     /**
      * The team that has already won enough games, or null when the series is
      * still being played, or when its earlier games fall outside the window of
