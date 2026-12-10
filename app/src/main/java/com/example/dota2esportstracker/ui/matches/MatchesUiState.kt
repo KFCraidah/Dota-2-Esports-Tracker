@@ -1,7 +1,7 @@
 package com.example.dota2esportstracker.ui.matches
 
 import androidx.annotation.StringRes
-import com.example.dota2esportstracker.data.api.ProMatchDto
+import com.example.dota2esportstracker.data.repository.MatchSeries
 
 /**
  * Everything the match list screen needs to draw itself.
@@ -17,5 +17,5 @@ sealed interface MatchesUiState {
 
     data class Error(@param:StringRes val messageRes: Int) : MatchesUiState
 
-    data class Success(val matches: List<ProMatchDto>) : MatchesUiState
+    data class Success(val series: List<MatchSeries>) : MatchesUiState
 }

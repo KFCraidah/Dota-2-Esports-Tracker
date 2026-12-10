@@ -1,5 +1,6 @@
 package com.example.dota2esportstracker.ui.matches
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,35 +26,35 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dota2esportstracker.R
-import com.example.dota2esportstracker.data.api.ProMatchDto
+import com.example.dota2esportstracker.data.repository.MatchSeries
+import com.example.dota2esportstracker.data.repository.SeriesFormat
+import com.example.dota2esportstracker.data.repository.groupIntoSeries
+import com.example.dota2esportstracker.ui.preview.previewGames
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
-import com.example.dota2esportstracker.util.formatDuration
 import com.example.dota2esportstracker.util.formatStartTime
 
 /**
- * Match list screen, connected to its [MatchesViewModel].
- *
- * This overload only reads state and forwards events. The actual drawing lives
- * in the stateless overload below, which can be rendered in a @Preview without
- * a ViewModel or a network connection.
+ * List of recent pro series. Each card is one Bo1, Bo3 or Bo5 series, showing
+ * how many games each team has won; tapping it opens the individual games.
  */
 @Composable
 fun MatchesScreen(
     viewModel: MatchesViewModel,
+    onSeriesClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     MatchesScreen(
         uiState = uiState,
         onRefresh = viewModel::refresh,
+        onSeriesClick = onSeriesClick,
         modifier = modifier,
     )
 }
@@ -63,6 +64,7 @@ fun MatchesScreen(
 fun MatchesScreen(
     uiState: MatchesUiState,
     onRefresh: () -> Unit,
+    onSeriesClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -86,7 +88,6 @@ fun MatchesScreen(
             )
         },
     ) { innerPadding ->
-        // The compiler requires every state to be handled here.
         when (uiState) {
             MatchesUiState.Loading -> CenteredBox(innerPadding) {
                 CircularProgressIndicator()
@@ -125,11 +126,13 @@ fun MatchesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(
-                    items = uiState.matches,
-                    // A stable key keeps scroll position correct across refreshes.
-                    key = { match -> match.matchId },
-                ) { match ->
-                    MatchCard(match = match)
+                    items = uiState.series,
+                    key = { series -> series.id },
+                ) { series ->
+                    SeriesCard(
+                        series = series,
+                        onClick = { onSeriesClick(series.id) },
+                    )
                 }
             }
         }
@@ -137,7 +140,7 @@ fun MatchesScreen(
 }
 
 @Composable
-private fun CenteredBox(
+internal fun CenteredBox(
     innerPadding: PaddingValues,
     content: @Composable () -> Unit,
 ) {
@@ -153,35 +156,49 @@ private fun CenteredBox(
 }
 
 @Composable
-private fun MatchCard(
-    match: ProMatchDto,
+private fun SeriesCard(
+    series: MatchSeries,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = match.leagueName ?: stringResource(R.string.match_unknown_league),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = series.leagueName ?: stringResource(R.string.match_unknown_league),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = series.format.label(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
 
+            // The score here is games won in the series, not kills in a game.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TeamName(
-                    name = match.radiantName,
-                    isWinner = match.radiantWin == true,
+                    name = series.teamA.name,
+                    isWinner = series.winner == series.teamA,
                     textAlign = TextAlign.Start,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "${match.radiantScore} – ${match.direScore}",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "${series.teamA.wins} – ${series.teamB.wins}",
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(horizontal = 12.dp),
                 )
                 TeamName(
-                    name = match.direName,
-                    isWinner = match.radiantWin == false,
+                    name = series.teamB.name,
+                    isWinner = series.winner == series.teamB,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1f),
                 )
@@ -194,12 +211,16 @@ private fun MatchCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatStartTime(match.startTimeEpochSeconds),
+                    text = formatStartTime(series.latestStartTimeEpochSeconds),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = formatDuration(match.durationSeconds),
+                    text = pluralStringResource(
+                        R.plurals.series_game_count,
+                        series.games.size,
+                        series.games.size,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -209,60 +230,24 @@ private fun MatchCard(
 }
 
 @Composable
-private fun TeamName(
-    name: String?,
-    isWinner: Boolean,
-    textAlign: TextAlign,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        // About one pro match in five has no registered team name.
-        text = name ?: stringResource(R.string.match_unknown_team),
-        style = MaterialTheme.typography.bodyLarge,
-        // Bold, coloured and underlined together, so the winner is obvious
-        // even for users who cannot distinguish the colour.
-        fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Normal,
-        textDecoration = if (isWinner) TextDecoration.Underline else null,
-        color = if (isWinner) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        textAlign = textAlign,
-        modifier = modifier,
-    )
-}
-
-private val previewMatches = listOf(
-    ProMatchDto(
-        matchId = 9133527652,
-        durationSeconds = 1625,
-        startTimeEpochSeconds = 1796934611,
-        radiantName = "Kalmychata",
-        direName = "Red John",
-        leagueName = "EPL Championship 2025-2026",
-        radiantScore = 47,
-        direScore = 13,
-        radiantWin = true,
-    ),
-    ProMatchDto(
-        matchId = 9133527653,
-        durationSeconds = 2480,
-        startTimeEpochSeconds = 1796924611,
-        radiantName = null,
-        direName = "Team Spirit",
-        leagueName = "Riyadh Masters",
-        radiantScore = 21,
-        direScore = 38,
-        radiantWin = false,
-    ),
+internal fun SeriesFormat.label(): String = stringResource(
+    when (this) {
+        SeriesFormat.BEST_OF_ONE -> R.string.series_bo1
+        SeriesFormat.BEST_OF_THREE -> R.string.series_bo3
+        SeriesFormat.BEST_OF_FIVE -> R.string.series_bo5
+        SeriesFormat.UNKNOWN -> R.string.series_unknown_format
+    }
 )
 
 @Preview(showBackground = true)
 @Composable
 private fun MatchesScreenSuccessPreview() {
     Dota2EsportsTrackerTheme {
-        MatchesScreen(uiState = MatchesUiState.Success(previewMatches), onRefresh = {})
+        MatchesScreen(
+            uiState = MatchesUiState.Success(previewGames.groupIntoSeries()),
+            onRefresh = {},
+            onSeriesClick = {},
+        )
     }
 }
 
@@ -273,6 +258,7 @@ private fun MatchesScreenErrorPreview() {
         MatchesScreen(
             uiState = MatchesUiState.Error(R.string.error_no_network),
             onRefresh = {},
+            onSeriesClick = {},
         )
     }
 }
@@ -281,6 +267,6 @@ private fun MatchesScreenErrorPreview() {
 @Composable
 private fun MatchesScreenEmptyPreview() {
     Dota2EsportsTrackerTheme {
-        MatchesScreen(uiState = MatchesUiState.Empty, onRefresh = {})
+        MatchesScreen(uiState = MatchesUiState.Empty, onRefresh = {}, onSeriesClick = {})
     }
 }

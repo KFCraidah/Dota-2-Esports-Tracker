@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Dota 2 Esports Tracker</string>
 
-    <!-- Match list -->
+    <!-- Series list -->
     <string name="matches_title">Pro matches</string>
     <string name="matches_data_credit">Data: OpenDota</string>
     <string name="matches_refresh">Refresh</string>
@@ -9,9 +9,20 @@
     <string name="matches_retry">Try again</string>
     <string name="match_unknown_team">Unknown team</string>
     <string name="match_unknown_league">Unknown league</string>
-    <string name="match_radiant">Radiant</string>
-    <string name="match_dire">Dire</string>
-    <string name="match_winner">Winner</string>
+
+    <!-- Series -->
+    <string name="series_bo1">Bo1</string>
+    <string name="series_bo3">Bo3</string>
+    <string name="series_bo5">Bo5</string>
+    <string name="series_unknown_format">Series</string>
+    <string name="series_game_number">Game %1$d</string>
+    <string name="series_versus">%1$s vs %2$s</string>
+    <string name="series_back">Back</string>
+    <string name="series_not_found">This series is not loaded any more. Go back and refresh the list.</string>
+    <plurals name="series_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
 
     <!-- Errors -->
     <string name="error_no_network">No internet connection. Check your network and try again.</string>

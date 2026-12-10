@@ -31,11 +31,11 @@ class MatchesViewModel(private val repository: MatchesRepository) : ViewModel() 
         viewModelScope.launch {
             _uiState.value = MatchesUiState.Loading
             _uiState.value = try {
-                val matches = repository.getProMatches()
-                if (matches.isEmpty()) {
+                val series = repository.getProMatchSeries()
+                if (series.isEmpty()) {
                     MatchesUiState.Empty
                 } else {
-                    MatchesUiState.Success(matches)
+                    MatchesUiState.Success(series)
                 }
             } catch (cancellation: CancellationException) {
                 // Never swallow cancellation: it is how coroutines shut down.
