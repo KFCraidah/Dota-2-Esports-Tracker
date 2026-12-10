@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -218,7 +219,10 @@ private fun TeamName(
         // About one pro match in five has no registered team name.
         text = name ?: stringResource(R.string.match_unknown_team),
         style = MaterialTheme.typography.bodyLarge,
+        // Bold, coloured and underlined together, so the winner is obvious
+        // even for users who cannot distinguish the colour.
         fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Normal,
+        textDecoration = if (isWinner) TextDecoration.Underline else null,
         color = if (isWinner) {
             MaterialTheme.colorScheme.primary
         } else {

@@ -3,7 +3,6 @@ package com.example.dota2esportstracker.util
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 
 /** Formats a match duration as `m:ss`, for example 1625 seconds -> "27:05". */
@@ -15,13 +14,21 @@ fun formatDuration(totalSeconds: Int): String {
 }
 
 /**
- * Formats an OpenDota start time (Unix seconds) as a short local date and time.
- * The pattern follows the device locale, so it reads naturally in any country.
+ * Finnish date and time style, for example "10.12.2026 20.30".
+ *
+ * The pattern is fixed instead of locale dependent, because the app always
+ * shows Finnish style timestamps regardless of the device language.
+ */
+private val finnishDateTimeFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("d.M.yyyy H.mm", Locale.ROOT)
+
+/**
+ * Formats an OpenDota start time (Unix seconds) in the device's own time zone,
+ * so a match played at 22.30 Finnish time reads as 22.30 for a user in Finland.
  */
 fun formatStartTime(
     epochSeconds: Long,
     zoneId: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault(),
 ): String = Instant.ofEpochSecond(epochSeconds)
     .atZone(zoneId)
-    .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale))
+    .format(finnishDateTimeFormatter)
