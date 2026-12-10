@@ -1,3 +1,22 @@
 <resources>
     <string name="app_name">Dota 2 Esports Tracker</string>
+
+    <!-- Match list -->
+    <string name="matches_title">Pro matches</string>
+    <string name="matches_data_credit">Data: OpenDota</string>
+    <string name="matches_refresh">Refresh</string>
+    <string name="matches_empty">No pro matches found right now.</string>
+    <string name="matches_retry">Try again</string>
+    <string name="match_unknown_team">Unknown team</string>
+    <string name="match_unknown_league">Unknown league</string>
+    <string name="match_radiant">Radiant</string>
+    <string name="match_dire">Dire</string>
+    <string name="match_winner">Winner</string>
+
+    <!-- Errors -->
+    <string name="error_no_network">No internet connection. Check your network and try again.</string>
+    <string name="error_timeout">The request took too long. Try again.</string>
+    <string name="error_rate_limited">Too many requests to OpenDota. Wait a moment and try again.</string>
+    <string name="error_server">OpenDota is having problems. Try again later.</string>
+    <string name="error_generic">Could not load matches.</string>
 </resources>

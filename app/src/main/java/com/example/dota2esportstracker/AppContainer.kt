@@ -1,0 +1,51 @@
+package com.example.dota2esportstracker
+
+import com.example.dota2esportstracker.data.api.OpenDotaApi
+import com.example.dota2esportstracker.data.api.openDotaJson
+import com.example.dota2esportstracker.data.repository.MatchesRepository
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
+
+/**
+ * Creates and holds the app's shared objects by hand, instead of using a
+ * dependency injection framework such as Hilt.
+ *
+ * Everything is created with `by lazy`, so an object is built the first time it
+ * is actually needed and then reused for the lifetime of the process.
+ */
+class AppContainer {
+
+    private val okHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .apply {
+                if (BuildConfig.DEBUG) {
+                    addInterceptor(
+                        HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC)
+                    )
+                }
+            }
+            .build()
+    }
+
+    private val openDotaApi: OpenDotaApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(openDotaJson.asConverterFactory(JSON_MEDIA_TYPE))
+            .build()
+            .create(OpenDotaApi::class.java)
+    }
+
+    val matchesRepository: MatchesRepository by lazy { MatchesRepository(openDotaApi) }
+
+    private companion object {
+        const val BASE_URL = "https://api.opendota.com/api/"
+        val JSON_MEDIA_TYPE = "application/json".toMediaType()
+    }
+}

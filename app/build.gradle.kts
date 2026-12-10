@@ -38,6 +38,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // Needed for BuildConfig.DEBUG, used to enable HTTP logging in debug builds.
+        buildConfig = true
     }
 }
 
