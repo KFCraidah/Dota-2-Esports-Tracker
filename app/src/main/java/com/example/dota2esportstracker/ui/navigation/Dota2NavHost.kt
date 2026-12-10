@@ -3,6 +3,8 @@ package com.example.dota2esportstracker.ui.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -32,12 +34,13 @@ private const val TRANSITION_MILLIS = 250
  * Both screens share one [MatchesViewModel]: the list loads the series once,
  * and the games screen reads from that same state rather than fetching again.
  *
- * All four transitions are set explicitly so that every way of going back
- * looks the same. Without them, the system back gesture and button run the
- * predictive back animation, which scales the leaving screen down towards the
- * middle of the display, while the toolbar Back button simply pops the stack.
- * `popEnterTransition` and `popExitTransition` apply to every pop, including
- * `popBackStack()`, so defining them covers both routes at once.
+ * The transitions move horizontally, which matches the hierarchy: the games of
+ * a series arrive from the right and leave back to the right.
+ *
+ * `popEnterTransition` and `popExitTransition` are what the predictive back
+ * gesture drives, so during a swipe the series list is already peeking in from
+ * the left. They also run for `popBackStack()`, so the toolbar Back button
+ * animates the same way.
  */
 @Composable
 fun Dota2NavHost(
@@ -49,10 +52,22 @@ fun Dota2NavHost(
         navController = navController,
         startDestination = MatchesRoute,
         modifier = modifier,
-        enterTransition = { fadeIn(tween(TRANSITION_MILLIS)) },
-        exitTransition = { fadeOut(tween(TRANSITION_MILLIS)) },
-        popEnterTransition = { fadeIn(tween(TRANSITION_MILLIS)) },
-        popExitTransition = { fadeOut(tween(TRANSITION_MILLIS)) },
+        enterTransition = {
+            slideInHorizontally(tween(TRANSITION_MILLIS)) { width -> width } +
+                fadeIn(tween(TRANSITION_MILLIS))
+        },
+        exitTransition = {
+            slideOutHorizontally(tween(TRANSITION_MILLIS)) { width -> -width / 3 } +
+                fadeOut(tween(TRANSITION_MILLIS))
+        },
+        popEnterTransition = {
+            slideInHorizontally(tween(TRANSITION_MILLIS)) { width -> -width / 3 } +
+                fadeIn(tween(TRANSITION_MILLIS))
+        },
+        popExitTransition = {
+            slideOutHorizontally(tween(TRANSITION_MILLIS)) { width -> width } +
+                fadeOut(tween(TRANSITION_MILLIS))
+        },
     ) {
         composable<MatchesRoute> {
             MatchesScreen(
