@@ -75,8 +75,8 @@ fun showMatchStartedNotification(context: Context, event: MatchStartedEvent): Bo
         else -> context.getString(R.string.notification_match_started_title, teamName, opponent)
     }
 
-    val streamUrl = StreamLinks.urlFor(event.leagueId)
-    val body = if (StreamLinks.isKnownTournament(event.leagueId)) {
+    val streamUrl = StreamLinks.urlFor(event.leagueId, event.leagueName)
+    val body = if (StreamLinks.isKnownTournament(event.leagueId, event.leagueName)) {
         context.getString(R.string.notification_match_started_body)
     } else {
         context.getString(R.string.notification_match_started_body_unknown_league)

@@ -8,7 +8,15 @@ package com.example.dota2esportstracker.notifications
  * link therefore points at the tournament's channel, **not** at the exact
  * game, and the tournament may not even be live on it at that moment.
  *
- * Adding a tournament means adding one line to one of the two lists below.
+ * ## Adding a tournament
+ *
+ * Add one line to [urlByNameKeyword]. That is the list to reach for: a
+ * keyword such as "dreamleague" keeps working when the next season arrives,
+ * while a league id is valid for exactly one tournament.
+ *
+ * [urlByLeagueId] exists for the case the keyword cannot handle: two
+ * tournaments with similar names, or an event whose league name says nothing
+ * useful. An entry there wins over a keyword.
  */
 object StreamLinks {
 
@@ -18,27 +26,27 @@ object StreamLinks {
     private const val DREAMLEAGUE = "https://www.twitch.tv/dreamleague"
 
     /**
-     * Keyed by OpenDota's `leagueid`. This is the only thing the `/live`
-     * endpoint gives us, since it carries no league name.
-     *
-     * League ids change every season, so prefer adding a keyword below when
-     * the tournament has a stable name.
-     */
-    private val urlByLeagueId: Map<Long, String> = mapOf(
-        20635L to DREAMLEAGUE, // DreamLeague Season 30
-    )
-
-    /**
-     * Matched against the league name, lower-cased. Survives a new season,
-     * because the season number is not part of the keyword.
+     * Matched against the lower-cased league name, which the worker looks up
+     * from the recent pro matches. Keep the keyword to the part of the name
+     * that does not change between seasons.
      */
     private val urlByNameKeyword: List<Pair<String, String>> = listOf(
         "dreamleague" to DREAMLEAGUE,
     )
 
     /**
+     * Exceptions keyed by OpenDota's `leagueid`, for tournaments a keyword
+     * cannot identify. Checked before the keywords.
+     */
+    private val urlByLeagueId: Map<Long, String> = emptyMap()
+
+    /**
      * The best link we have for a tournament, falling back to Twitch's Dota 2
      * directory when it is unknown.
+     *
+     * [leagueName] may be null: `/live` does not carry it, and the lookup that
+     * fills it in is allowed to fail. The id map is the only thing that can
+     * help then.
      */
     fun urlFor(leagueId: Long?, leagueName: String? = null): String {
         urlByLeagueId[leagueId]?.let { return it }

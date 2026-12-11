@@ -10,6 +10,11 @@ data class MatchStartedEvent(
     val leagueId: Long,
     val favoriteTeamName: String?,
     val opponentName: String?,
+    /**
+     * Filled in after detection, because `/live` does not carry it. Null when
+     * the name could not be looked up, which only costs a less precise link.
+     */
+    val leagueName: String? = null,
 )
 
 /** The id used to remember that this match has already been announced. */
