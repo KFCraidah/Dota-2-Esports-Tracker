@@ -28,8 +28,10 @@ class TeamChangeWorker(
         val container = (applicationContext as Dota2EsportsTrackerApplication).container
         val favoritesRepository = container.favoritesRepository
 
-        // Nothing to do if the user never allowed notifications.
+        // Nothing to do if the user never allowed notifications, or turned
+        // them off on the settings screen.
         if (!canPostNotifications(applicationContext)) return Result.success()
+        if (!container.settingsRepository.notificationsEnabled.first()) return Result.success()
 
         val favoritePlayers = favoritesRepository.favoritePlayers.first()
         if (favoritePlayers.isEmpty()) return Result.success()

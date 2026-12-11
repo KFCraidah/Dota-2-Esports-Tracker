@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -45,6 +46,8 @@ import com.example.dota2esportstracker.ui.matchdetail.MatchDetailViewModel
 import com.example.dota2esportstracker.ui.matches.MatchesScreen
 import com.example.dota2esportstracker.ui.matches.MatchesViewModel
 import com.example.dota2esportstracker.ui.matches.SeriesGamesScreen
+import com.example.dota2esportstracker.ui.settings.SettingsScreen
+import com.example.dota2esportstracker.ui.settings.SettingsViewModel
 import kotlinx.serialization.Serializable
 
 /** The series list, shown when the app opens. */
@@ -70,6 +73,10 @@ data object FavoritesRoute
 /** The current players of one team, so they can be saved as favourites. */
 @Serializable
 data class TeamRosterRoute(val teamId: Long, val teamName: String)
+
+/** Notification settings. */
+@Serializable
+data object SettingsRoute
 
 /**
  * A destination reachable from the bottom bar. Drill-down screens such as the
@@ -100,6 +107,12 @@ private val topLevelDestinations = listOf(
         routeClass = FavoritesRoute::class,
         icon = Icons.Filled.Favorite,
         labelRes = R.string.nav_favorites,
+    ),
+    TopLevelDestination(
+        route = SettingsRoute,
+        routeClass = SettingsRoute::class,
+        icon = Icons.Filled.Settings,
+        labelRes = R.string.nav_settings,
     ),
 )
 
@@ -259,6 +272,13 @@ fun Dota2NavHost(
                         navController.navigate(TeamRosterRoute(team.teamId, team.name))
                     },
                 )
+            }
+
+            composable<SettingsRoute> {
+                val settingsViewModel: SettingsViewModel = viewModel(
+                    factory = SettingsViewModel.factory(container.settingsRepository),
+                )
+                SettingsScreen(viewModel = settingsViewModel)
             }
 
             composable<TeamRosterRoute> { backStackEntry ->

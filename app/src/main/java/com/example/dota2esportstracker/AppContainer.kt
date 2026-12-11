@@ -9,6 +9,7 @@ import com.example.dota2esportstracker.data.repository.FavoritesRepository
 import com.example.dota2esportstracker.data.repository.LiveRepository
 import com.example.dota2esportstracker.data.repository.MatchDetailRepository
 import com.example.dota2esportstracker.data.repository.MatchesRepository
+import com.example.dota2esportstracker.data.repository.SettingsRepository
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -53,6 +54,8 @@ class AppContainer(private val context: Context) {
     val matchDetailRepository: MatchDetailRepository by lazy { MatchDetailRepository(openDotaApi) }
 
     val liveRepository: LiveRepository by lazy { LiveRepository(openDotaApi) }
+
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }
 
     private val database: AppDatabase by lazy { AppDatabase.create(context) }
 

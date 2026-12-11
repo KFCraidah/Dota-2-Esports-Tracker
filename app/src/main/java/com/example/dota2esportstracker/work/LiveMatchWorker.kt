@@ -31,8 +31,11 @@ class LiveMatchWorker(
         val container = (applicationContext as Dota2EsportsTrackerApplication).container
         val notifiedEventDao = container.notifiedEventDao
 
-        // Nothing to do if the user never allowed notifications.
+        // Nothing to do if the user never allowed notifications, or turned
+        // them off on the settings screen. The schedule is cancelled in that
+        // case, so this only catches a run that was already under way.
         if (!canPostNotifications(applicationContext)) return Result.success()
+        if (!container.settingsRepository.notificationsEnabled.first()) return Result.success()
 
         val favoriteTeamIds = container.favoritesRepository.favoriteTeamIds.first()
         if (favoriteTeamIds.isEmpty()) return Result.success()
