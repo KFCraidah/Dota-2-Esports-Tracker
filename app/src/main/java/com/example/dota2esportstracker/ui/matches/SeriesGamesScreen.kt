@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.data.repository.MatchSeries
 import com.example.dota2esportstracker.data.repository.groupIntoSeries
+import com.example.dota2esportstracker.ui.components.CenteredBox
 import com.example.dota2esportstracker.ui.preview.previewGames
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +36,7 @@ fun SeriesGamesScreen(
     viewModel: MatchesViewModel,
     seriesId: String,
     onBack: () -> Unit,
+    onGameClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -44,7 +46,12 @@ fun SeriesGamesScreen(
         ?.series
         ?.firstOrNull { it.id == seriesId }
 
-    SeriesGamesScreen(series = series, onBack = onBack, modifier = modifier)
+    SeriesGamesScreen(
+        series = series,
+        onBack = onBack,
+        onGameClick = onGameClick,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,6 +59,7 @@ fun SeriesGamesScreen(
 fun SeriesGamesScreen(
     series: MatchSeries?,
     onBack: () -> Unit,
+    onGameClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unknownTeam = stringResource(R.string.match_unknown_team)
@@ -116,6 +124,7 @@ fun SeriesGamesScreen(
                     GameCard(
                         game = game,
                         label = stringResource(R.string.series_game_number, index + 1),
+                        onClick = { onGameClick(game.matchId) },
                     )
                 }
             }
@@ -130,6 +139,7 @@ private fun SeriesGamesScreenPreview() {
         SeriesGamesScreen(
             series = previewGames.groupIntoSeries().first { it.games.size > 1 },
             onBack = {},
+            onGameClick = {},
         )
     }
 }
@@ -138,6 +148,6 @@ private fun SeriesGamesScreenPreview() {
 @Composable
 private fun SeriesGamesScreenNotFoundPreview() {
     Dota2EsportsTrackerTheme {
-        SeriesGamesScreen(series = null, onBack = {})
+        SeriesGamesScreen(series = null, onBack = {}, onGameClick = {})
     }
 }

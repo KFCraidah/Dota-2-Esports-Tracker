@@ -42,6 +42,14 @@ class FormattersTest {
     }
 
     @Test
+    fun `groups thousands with a non-breaking space`() {
+        assertEquals("15 420", formatThousands(15420))
+        assertEquals("999", formatThousands(999))
+        assertEquals("1 000", formatThousands(1000))
+        assertEquals("0", formatThousands(0))
+    }
+
+    @Test
     fun `formats start time in Finnish style`() {
         // 1796934611 is 2026-12-10 20:30:11 UTC.
         val formatted = formatStartTime(

@@ -1,6 +1,56 @@
 package com.example.dota2esportstracker.ui.preview
 
 import com.example.dota2esportstracker.data.api.ProMatchDto
+import com.example.dota2esportstracker.data.repository.MatchDetail
+import com.example.dota2esportstracker.data.repository.MatchPlayer
+
+/** Sample scoreboard for the match detail @Preview. */
+val previewMatchDetail: MatchDetail = MatchDetail(
+    matchId = 11,
+    radiantName = "Team Spirit",
+    direName = "Team Falcons",
+    radiantScore = 41,
+    direScore = 22,
+    radiantWin = true,
+    durationSeconds = 2412,
+    startTimeEpochSeconds = 1_765_000_000,
+    radiantPlayers = listOf(
+        previewPlayer("Yatoro", "Juggernaut", 12, 2, 6, 712, 824, 28_450, 27),
+        previewPlayer("Larl", "Puck", 9, 4, 11, 603, 791, 22_100, 26),
+        previewPlayer("Collapse", "Magnus", 7, 3, 14, 521, 688, 18_900, 25),
+        previewPlayer("Mira", "Rubick", 5, 5, 19, 342, 471, 11_250, 21),
+        previewPlayer("Miposhka", "Oracle", 3, 6, 23, 298, 419, 9_870, 20),
+    ),
+    direPlayers = listOf(
+        previewPlayer("Malr1ne", "Pangolier", 8, 7, 4, 498, 601, 17_300, 24),
+        previewPlayer("Ammar", "Void Spirit", 6, 8, 5, 455, 572, 15_420, 23),
+        previewPlayer("33", "Mars", 4, 9, 7, 376, 498, 12_800, 22),
+        previewPlayer(null, "Earthshaker", 2, 9, 12, 281, 374, 8_640, 19),
+        previewPlayer("Cr1t-", "Chen", 2, 8, 14, 254, 341, 7_930, 18),
+    ),
+)
+
+private fun previewPlayer(
+    displayName: String?,
+    heroName: String,
+    kills: Int,
+    deaths: Int,
+    assists: Int,
+    goldPerMin: Int,
+    xpPerMin: Int,
+    netWorth: Int,
+    level: Int,
+) = MatchPlayer(
+    displayName = displayName,
+    heroName = heroName,
+    kills = kills,
+    deaths = deaths,
+    assists = assists,
+    goldPerMin = goldPerMin,
+    xpPerMin = xpPerMin,
+    netWorth = netWorth,
+    level = level,
+)
 
 /**
  * Sample games for @Preview, shaped like real OpenDota data: a finished Bo3

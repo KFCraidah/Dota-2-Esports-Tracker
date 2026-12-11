@@ -13,6 +13,14 @@ fun formatDuration(totalSeconds: Int): String {
     return String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
 }
 
+/**
+ * Groups thousands the Finnish way, for example 15420 -> "15 420".
+ *
+ * A non-breaking space is used so a net worth never gets split over two lines.
+ */
+fun formatThousands(value: Int): String =
+    String.format(Locale.ROOT, "%,d", value).replace(',', ' ')
+
 /** A duration split into whole hours and the remaining whole minutes. */
 data class DurationParts(val hours: Int, val minutes: Int)
 

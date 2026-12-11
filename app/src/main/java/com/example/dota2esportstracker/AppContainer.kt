@@ -2,6 +2,7 @@ package com.example.dota2esportstracker
 
 import com.example.dota2esportstracker.data.api.OpenDotaApi
 import com.example.dota2esportstracker.data.api.openDotaJson
+import com.example.dota2esportstracker.data.repository.MatchDetailRepository
 import com.example.dota2esportstracker.data.repository.MatchesRepository
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -43,6 +44,8 @@ class AppContainer {
     }
 
     val matchesRepository: MatchesRepository by lazy { MatchesRepository(openDotaApi) }
+
+    val matchDetailRepository: MatchDetailRepository by lazy { MatchDetailRepository(openDotaApi) }
 
     private companion object {
         const val BASE_URL = "https://api.opendota.com/api/"

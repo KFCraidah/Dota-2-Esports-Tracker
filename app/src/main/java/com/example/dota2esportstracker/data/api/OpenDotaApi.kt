@@ -1,6 +1,7 @@
 package com.example.dota2esportstracker.data.api
 
 import retrofit2.http.GET
+import retrofit2.http.Path
 
 /**
  * OpenDota REST API. Base URL is `https://api.opendota.com/api/`.
@@ -13,4 +14,12 @@ interface OpenDotaApi {
     /** Most recent professional matches, newest first. Returns 100 matches. */
     @GET("proMatches")
     suspend fun getProMatches(): List<ProMatchDto>
+
+    /** Everything OpenDota knows about one game, including its ten players. */
+    @GET("matches/{matchId}")
+    suspend fun getMatch(@Path("matchId") matchId: Long): MatchDetailDto
+
+    /** All heroes in the game. Rarely changes, so the result can be cached. */
+    @GET("heroes")
+    suspend fun getHeroes(): List<HeroDto>
 }

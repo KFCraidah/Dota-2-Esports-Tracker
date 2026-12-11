@@ -12,6 +12,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.dota2esportstracker.AppContainer
+import com.example.dota2esportstracker.ui.matchdetail.MatchDetailScreen
+import com.example.dota2esportstracker.ui.matchdetail.MatchDetailViewModel
 import com.example.dota2esportstracker.ui.matches.MatchesScreen
 import com.example.dota2esportstracker.ui.matches.MatchesViewModel
 import com.example.dota2esportstracker.ui.matches.SeriesGamesScreen
@@ -25,14 +29,20 @@ data object MatchesRoute
 @Serializable
 data class SeriesGamesRoute(val seriesId: String)
 
+/** The scoreboard of one game. */
+@Serializable
+data class MatchDetailRoute(val matchId: Long)
+
 private const val TRANSITION_MILLIS = 250
 
 /**
  * Navigation graph of the app. Routes are plain @Serializable classes, so the
  * compiler checks the arguments instead of relying on string URLs.
  *
- * Both screens share one [MatchesViewModel]: the list loads the series once,
- * and the games screen reads from that same state rather than fetching again.
+ * The list and the games screen share one [MatchesViewModel]: the list loads
+ * the series once, and the games screen reads from that same state rather than
+ * fetching again. The detail screen gets its own ViewModel per match, because
+ * each game's scoreboard is a separate request.
  *
  * The transitions move horizontally, which matches the hierarchy: the games of
  * a series arrive from the right and leave back to the right.
@@ -44,10 +54,15 @@ private const val TRANSITION_MILLIS = 250
  */
 @Composable
 fun Dota2NavHost(
-    matchesViewModel: MatchesViewModel,
+    container: AppContainer,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
+    // Created here, outside the destinations, so it is shared by both screens.
+    val matchesViewModel: MatchesViewModel = viewModel(
+        factory = MatchesViewModel.factory(container.matchesRepository),
+    )
+
     NavHost(
         navController = navController,
         startDestination = MatchesRoute,
@@ -83,6 +98,23 @@ fun Dota2NavHost(
             SeriesGamesScreen(
                 viewModel = matchesViewModel,
                 seriesId = route.seriesId,
+                onBack = { navController.popBackStack() },
+                onGameClick = { matchId ->
+                    navController.navigate(MatchDetailRoute(matchId))
+                },
+            )
+        }
+
+        composable<MatchDetailRoute> { backStackEntry ->
+            val route: MatchDetailRoute = backStackEntry.toRoute()
+            val detailViewModel: MatchDetailViewModel = viewModel(
+                factory = MatchDetailViewModel.factory(
+                    repository = container.matchDetailRepository,
+                    matchId = route.matchId,
+                ),
+            )
+            MatchDetailScreen(
+                viewModel = detailViewModel,
                 onBack = { navController.popBackStack() },
             )
         }

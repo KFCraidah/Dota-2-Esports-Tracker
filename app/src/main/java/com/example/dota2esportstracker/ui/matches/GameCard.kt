@@ -22,15 +22,20 @@ import com.example.dota2esportstracker.util.formatStartTime
 /**
  * One game inside a series: kill score, winner, start time and duration.
  *
- * [label] is shown above the teams, for example "Game 2".
+ * [label] is shown above the teams, for example "Game 2". Tapping the card
+ * opens the game's scoreboard through [onClick].
  */
 @Composable
 fun GameCard(
     game: ProMatchDto,
     label: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = label,

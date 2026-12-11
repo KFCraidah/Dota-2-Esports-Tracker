@@ -2,7 +2,6 @@ package com.example.dota2esportstracker.ui.matches
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.data.repository.MatchSeries
+import com.example.dota2esportstracker.ui.components.CenteredBox
 import com.example.dota2esportstracker.data.repository.SeriesFormat
 import com.example.dota2esportstracker.data.repository.groupIntoSeries
 import com.example.dota2esportstracker.ui.preview.previewGames
@@ -136,22 +136,6 @@ fun MatchesScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun CenteredBox(
-    innerPadding: PaddingValues,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
     }
 }
 
