@@ -37,10 +37,17 @@
 
     <!-- Favorites -->
     <string name="favorites_title">Favorites</string>
-    <string name="favorites_search_hint">Search for a team</string>
-    <string name="favorites_saved_header">Your teams</string>
+    <string name="favorites_tab_teams">Teams</string>
+    <string name="favorites_tab_players">Players</string>
+    <string name="favorites_search_team_hint">Search for a team</string>
+    <string name="favorites_search_player_hint">Search for a player</string>
+    <string name="favorites_saved_teams_header">Your teams</string>
+    <string name="favorites_saved_players_header">Your players</string>
     <string name="favorites_results_header">Search results</string>
-    <string name="favorites_empty">No favorite teams yet. Search for a team above and tap the star.</string>
+    <string name="favorites_player_no_team">No team</string>
+    <string name="favorites_loading_players">Loading the player list. This takes a moment the first time.</string>
+    <string name="favorites_empty_teams">No favorite teams yet. Search for a team above and tap the heart.</string>
+    <string name="favorites_empty_players">No favorite players yet. Search for a player above and tap the heart.</string>
     <string name="favorites_no_results">No teams match “%1$s”.</string>
     <string name="favorites_add">Add to favorites</string>
     <string name="favorites_remove">Remove from favorites</string>

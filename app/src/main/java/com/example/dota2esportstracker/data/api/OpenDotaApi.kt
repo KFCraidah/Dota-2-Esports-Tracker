@@ -26,4 +26,11 @@ interface OpenDotaApi {
     /** The 1000 highest rated pro teams, best first. Used for picking favourites. */
     @GET("teams")
     suspend fun getTeams(): List<TeamDto>
+
+    /**
+     * Every known professional player, about 5800 of them. This is a large and
+     * slow response, so it must be fetched once and cached.
+     */
+    @GET("proPlayers")
+    suspend fun getProPlayers(): List<ProPlayerDto>
 }

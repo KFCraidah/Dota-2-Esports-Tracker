@@ -53,7 +53,11 @@ class AppContainer(private val context: Context) {
     private val database: AppDatabase by lazy { AppDatabase.create(context) }
 
     val favoritesRepository: FavoritesRepository by lazy {
-        FavoritesRepository(openDotaApi, database.favoriteTeamDao())
+        FavoritesRepository(
+            api = openDotaApi,
+            teamDao = database.favoriteTeamDao(),
+            playerDao = database.favoritePlayerDao(),
+        )
     }
 
     private companion object {

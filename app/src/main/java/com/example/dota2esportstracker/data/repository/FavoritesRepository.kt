@@ -1,7 +1,10 @@
 package com.example.dota2esportstracker.data.repository
 
 import com.example.dota2esportstracker.data.api.OpenDotaApi
+import com.example.dota2esportstracker.data.api.ProPlayerDto
 import com.example.dota2esportstracker.data.api.TeamDto
+import com.example.dota2esportstracker.data.db.FavoritePlayerDao
+import com.example.dota2esportstracker.data.db.FavoritePlayerEntity
 import com.example.dota2esportstracker.data.db.FavoriteTeamDao
 import com.example.dota2esportstracker.data.db.FavoriteTeamEntity
 import kotlinx.coroutines.flow.Flow
@@ -15,30 +18,45 @@ data class Team(
     val logoUrl: String? = null,
 )
 
+/** A pro player as the app shows it, with the team they play for right now. */
+data class ProPlayer(
+    val accountId: Long,
+    val name: String,
+    val teamId: Long? = null,
+    val teamName: String? = null,
+)
+
 /** How many search results are shown at most, so the list stays quick. */
 private const val MAX_SEARCH_RESULTS = 40
 
 /**
- * Favourite teams: the saved ones come from Room, and the teams to choose from
- * come from OpenDota.
+ * Favourite teams and players: the saved ones come from Room, and the ones to
+ * choose from come from OpenDota.
  *
- * The 1000 team list is fetched once and kept in memory, the same trick as with
- * the hero names: searching must not fire a request on every keystroke.
+ * Both OpenDota lists are fetched once and kept in memory, the same trick as
+ * with the hero names: searching must not fire a request on every keystroke.
+ * This matters most for the player list, which has about 5800 entries and is
+ * slow to download.
  */
 class FavoritesRepository(
     private val api: OpenDotaApi,
-    private val dao: FavoriteTeamDao,
+    private val teamDao: FavoriteTeamDao,
+    private val playerDao: FavoritePlayerDao,
 ) {
 
-    /** Saved favourites, in alphabetical order. Updates itself on every change. */
+    /** Saved teams, in alphabetical order. Updates itself on every change. */
     val favoriteTeams: Flow<List<Team>> =
-        dao.observeAll().map { rows -> rows.map(FavoriteTeamEntity::toTeam) }
+        teamDao.observeAll().map { rows -> rows.map(FavoriteTeamEntity::toTeam) }
 
-    /** Just the ids, which is all the match list needs to draw its stars. */
+    /** Just the team ids, which is all the match list needs for its hearts. */
     val favoriteTeamIds: Flow<Set<Long>> =
-        dao.observeIds().map { it.toSet() }
+        teamDao.observeIds().map { it.toSet() }
+
+    val favoritePlayers: Flow<List<ProPlayer>> =
+        playerDao.observeAll().map { rows -> rows.map(FavoritePlayerEntity::toProPlayer) }
 
     private var cachedTeams: List<Team>? = null
+    private var cachedPlayers: List<ProPlayer>? = null
 
     /**
      * Teams whose name or tag contains [query], best rated first.
@@ -46,10 +64,9 @@ class FavoritesRepository(
      * Throws on network failures; the caller turns that into an error message.
      */
     suspend fun searchTeams(query: String): List<Team> {
-        val teams = allTeams()
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
-        return teams
+        return allTeams()
             .filter { team ->
                 team.name.contains(trimmed, ignoreCase = true) ||
                     team.tag?.contains(trimmed, ignoreCase = true) == true
@@ -57,8 +74,32 @@ class FavoritesRepository(
             .take(MAX_SEARCH_RESULTS)
     }
 
-    suspend fun addFavorite(team: Team) {
-        dao.insert(
+    /**
+     * Players whose nickname or current team name contains [query].
+     *
+     * OpenDota's list contains several accounts sharing a nickname, so the
+     * results are ordered to put the most likely one on top: an exact nickname
+     * match first, then players who are currently on a team, then the rest
+     * alphabetically.
+     */
+    suspend fun searchPlayers(query: String): List<ProPlayer> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        return allPlayers()
+            .filter { player ->
+                player.name.contains(trimmed, ignoreCase = true) ||
+                    player.teamName?.contains(trimmed, ignoreCase = true) == true
+            }
+            .sortedWith(
+                compareByDescending<ProPlayer> { it.name.equals(trimmed, ignoreCase = true) }
+                    .thenByDescending { it.teamName != null }
+                    .thenBy { it.name.lowercase() }
+            )
+            .take(MAX_SEARCH_RESULTS)
+    }
+
+    suspend fun addFavoriteTeam(team: Team) {
+        teamDao.insert(
             FavoriteTeamEntity(
                 teamId = team.teamId,
                 name = team.name,
@@ -68,7 +109,24 @@ class FavoritesRepository(
         )
     }
 
-    suspend fun removeFavorite(teamId: Long) = dao.delete(teamId)
+    suspend fun removeFavoriteTeam(teamId: Long) = teamDao.delete(teamId)
+
+    /**
+     * Saves the player together with the team they are in right now, which is
+     * the baseline the team change notification will compare against later.
+     */
+    suspend fun addFavoritePlayer(player: ProPlayer) {
+        playerDao.insert(
+            FavoritePlayerEntity(
+                accountId = player.accountId,
+                name = player.name,
+                lastKnownTeamId = player.teamId,
+                lastKnownTeamName = player.teamName,
+            )
+        )
+    }
+
+    suspend fun removeFavoritePlayer(accountId: Long) = playerDao.delete(accountId)
 
     private suspend fun allTeams(): List<Team> {
         cachedTeams?.let { return it }
@@ -77,6 +135,13 @@ class FavoritesRepository(
         val teams = api.getTeams().mapNotNull(TeamDto::toTeamOrNull)
         cachedTeams = teams
         return teams
+    }
+
+    private suspend fun allPlayers(): List<ProPlayer> {
+        cachedPlayers?.let { return it }
+        val players = api.getProPlayers().mapNotNull(ProPlayerDto::toProPlayerOrNull)
+        cachedPlayers = players
+        return players
     }
 }
 
@@ -90,9 +155,29 @@ private fun TeamDto.toTeamOrNull(): Team? {
     )
 }
 
+private fun ProPlayerDto.toProPlayerOrNull(): ProPlayer? {
+    // Fall back to the Steam name so a player is never shown without a label.
+    val playerName = name?.takeIf { it.isNotBlank() }
+        ?: personaName?.takeIf { it.isNotBlank() }
+        ?: return null
+    return ProPlayer(
+        accountId = accountId,
+        name = playerName,
+        teamId = teamId,
+        teamName = teamName?.takeIf { it.isNotBlank() },
+    )
+}
+
 private fun FavoriteTeamEntity.toTeam() = Team(
     teamId = teamId,
     name = name,
     tag = tag,
     logoUrl = logoUrl,
+)
+
+private fun FavoritePlayerEntity.toProPlayer() = ProPlayer(
+    accountId = accountId,
+    name = name,
+    teamId = lastKnownTeamId,
+    teamName = lastKnownTeamName,
 )

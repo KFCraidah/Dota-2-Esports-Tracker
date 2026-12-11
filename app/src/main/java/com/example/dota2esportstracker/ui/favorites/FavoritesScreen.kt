@@ -22,7 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -36,12 +38,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dota2esportstracker.R
+import com.example.dota2esportstracker.data.repository.ProPlayer
 import com.example.dota2esportstracker.data.repository.Team
 import com.example.dota2esportstracker.ui.components.CenteredBox
 import com.example.dota2esportstracker.ui.components.FavoriteToggle
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
 
-/** Favourite teams: the saved ones, and a search box for adding more. */
+/** Favourite teams and players, with a search box for adding more. */
 @Composable
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
@@ -51,8 +54,10 @@ fun FavoritesScreen(
 
     FavoritesScreen(
         uiState = uiState,
+        onTabSelected = viewModel::onTabSelected,
         onQueryChange = viewModel::onQueryChange,
-        onToggleFavorite = viewModel::toggleFavorite,
+        onToggleTeam = viewModel::toggleFavoriteTeam,
+        onTogglePlayer = viewModel::toggleFavoritePlayer,
         onRetry = viewModel::retry,
         modifier = modifier,
     )
@@ -62,8 +67,10 @@ fun FavoritesScreen(
 @Composable
 fun FavoritesScreen(
     uiState: FavoritesUiState,
+    onTabSelected: (FavoritesTab) -> Unit,
     onQueryChange: (String) -> Unit,
-    onToggleFavorite: (Team) -> Unit,
+    onToggleTeam: (Team) -> Unit,
+    onTogglePlayer: (ProPlayer) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -78,11 +85,33 @@ fun FavoritesScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
         ) {
+            PrimaryTabRow(selectedTabIndex = uiState.tab.ordinal) {
+                Tab(
+                    selected = uiState.tab == FavoritesTab.TEAMS,
+                    onClick = { onTabSelected(FavoritesTab.TEAMS) },
+                    text = { Text(stringResource(R.string.favorites_tab_teams)) },
+                )
+                Tab(
+                    selected = uiState.tab == FavoritesTab.PLAYERS,
+                    onClick = { onTabSelected(FavoritesTab.PLAYERS) },
+                    text = { Text(stringResource(R.string.favorites_tab_players)) },
+                )
+            }
+
             OutlinedTextField(
                 value = uiState.query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                placeholder = { Text(stringResource(R.string.favorites_search_hint)) },
+                placeholder = {
+                    Text(
+                        stringResource(
+                            when (uiState.tab) {
+                                FavoritesTab.TEAMS -> R.string.favorites_search_team_hint
+                                FavoritesTab.PLAYERS -> R.string.favorites_search_player_hint
+                            }
+                        )
+                    )
+                },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
                     if (uiState.query.isNotEmpty()) {
@@ -95,6 +124,8 @@ fun FavoritesScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
+
+            val bottomPadding = innerPadding.calculateBottomPadding()
 
             when {
                 uiState.errorRes != null -> CenteredBox(PaddingValues(0.dp)) {
@@ -112,40 +143,31 @@ fun FavoritesScreen(
                 }
 
                 uiState.isSearching -> CenteredBox(PaddingValues(0.dp)) {
-                    CircularProgressIndicator()
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        if (uiState.tab == FavoritesTab.PLAYERS) {
+                            Spacer(Modifier.height(16.dp))
+                            // The player list is large; the first search can
+                            // take a while, so say so instead of looking stuck.
+                            Text(
+                                text = stringResource(R.string.favorites_loading_players),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                 }
 
-                uiState.isSearchActive && uiState.searchResults.isEmpty() ->
-                    CenteredBox(PaddingValues(0.dp)) {
-                        Text(
-                            text = stringResource(R.string.favorites_no_results, uiState.query),
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-
-                uiState.isSearchActive -> TeamList(
-                    header = stringResource(R.string.favorites_results_header),
-                    teams = uiState.searchResults,
-                    favoriteIds = uiState.favoriteIds,
-                    onToggleFavorite = onToggleFavorite,
-                    bottomPadding = innerPadding.calculateBottomPadding(),
+                uiState.tab == FavoritesTab.TEAMS -> TeamsContent(
+                    uiState = uiState,
+                    onToggleTeam = onToggleTeam,
+                    bottomPadding = bottomPadding,
                 )
 
-                uiState.favorites.isEmpty() -> CenteredBox(PaddingValues(0.dp)) {
-                    Text(
-                        text = stringResource(R.string.favorites_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                else -> TeamList(
-                    header = stringResource(R.string.favorites_saved_header),
-                    teams = uiState.favorites,
-                    favoriteIds = uiState.favoriteIds,
-                    onToggleFavorite = onToggleFavorite,
-                    bottomPadding = innerPadding.calculateBottomPadding(),
+                else -> PlayersContent(
+                    uiState = uiState,
+                    onTogglePlayer = onTogglePlayer,
+                    bottomPadding = bottomPadding,
                 )
             }
         }
@@ -153,12 +175,96 @@ fun FavoritesScreen(
 }
 
 @Composable
-private fun TeamList(
-    header: String,
-    teams: List<Team>,
-    favoriteIds: Set<Long>,
-    onToggleFavorite: (Team) -> Unit,
+private fun TeamsContent(
+    uiState: FavoritesUiState,
+    onToggleTeam: (Team) -> Unit,
     bottomPadding: Dp,
+) {
+    val teams = if (uiState.isSearchActive) uiState.teamResults else uiState.favoriteTeams
+
+    if (teams.isEmpty()) {
+        EmptyMessage(uiState, emptyFavoritesRes = R.string.favorites_empty_teams)
+        return
+    }
+
+    FavoritesList(
+        header = stringResource(
+            if (uiState.isSearchActive) {
+                R.string.favorites_results_header
+            } else {
+                R.string.favorites_saved_teams_header
+            }
+        ),
+        items = teams,
+        key = { it.teamId },
+        bottomPadding = bottomPadding,
+    ) { team ->
+        FavoriteRow(
+            title = team.name,
+            subtitle = team.tag,
+            isFavorite = uiState.favoriteTeamIds.contains(team.teamId),
+            onToggle = { onToggleTeam(team) },
+        )
+    }
+}
+
+@Composable
+private fun PlayersContent(
+    uiState: FavoritesUiState,
+    onTogglePlayer: (ProPlayer) -> Unit,
+    bottomPadding: Dp,
+) {
+    val players = if (uiState.isSearchActive) uiState.playerResults else uiState.favoritePlayers
+
+    if (players.isEmpty()) {
+        EmptyMessage(uiState, emptyFavoritesRes = R.string.favorites_empty_players)
+        return
+    }
+
+    FavoritesList(
+        header = stringResource(
+            if (uiState.isSearchActive) {
+                R.string.favorites_results_header
+            } else {
+                R.string.favorites_saved_players_header
+            }
+        ),
+        items = players,
+        key = { it.accountId },
+        bottomPadding = bottomPadding,
+    ) { player ->
+        FavoriteRow(
+            title = player.name,
+            subtitle = player.teamName ?: stringResource(R.string.favorites_player_no_team),
+            isFavorite = uiState.favoritePlayerIds.contains(player.accountId),
+            onToggle = { onTogglePlayer(player) },
+        )
+    }
+}
+
+/** Shown when the current tab has nothing to list. */
+@Composable
+private fun EmptyMessage(uiState: FavoritesUiState, emptyFavoritesRes: Int) {
+    CenteredBox(PaddingValues(0.dp)) {
+        Text(
+            text = if (uiState.isSearchActive) {
+                stringResource(R.string.favorites_no_results, uiState.query)
+            } else {
+                stringResource(emptyFavoritesRes)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun <T> FavoritesList(
+    header: String,
+    items: List<T>,
+    key: (T) -> Any,
+    bottomPadding: Dp,
+    row: @Composable (T) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -177,21 +283,16 @@ private fun TeamList(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        items(items = teams, key = { it.teamId }) { team ->
-            TeamRow(
-                team = team,
-                isFavorite = favoriteIds.contains(team.teamId),
-                onToggleFavorite = { onToggleFavorite(team) },
-            )
-        }
+        items(items = items, key = key) { item -> row(item) }
     }
 }
 
 @Composable
-private fun TeamRow(
-    team: Team,
+private fun FavoriteRow(
+    title: String,
+    subtitle: String?,
     isFavorite: Boolean,
-    onToggleFavorite: () -> Unit,
+    onToggle: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -201,16 +302,16 @@ private fun TeamRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = team.name, style = MaterialTheme.typography.bodyLarge)
-                if (team.tag != null) {
+                Text(text = title, style = MaterialTheme.typography.bodyLarge)
+                if (subtitle != null) {
                     Text(
-                        text = team.tag,
+                        text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            FavoriteToggle(isFavorite = isFavorite, onClick = onToggleFavorite)
+            FavoriteToggle(isFavorite = isFavorite, onClick = onToggle)
         }
     }
 }
@@ -221,17 +322,22 @@ private val previewTeams = listOf(
     Team(teamId = 2163, name = "Team Liquid", tag = null),
 )
 
+private val previewPlayers = listOf(
+    ProPlayer(accountId = 321580662, name = "Yatoro", teamId = 7119388, teamName = "Team Spirit"),
+    ProPlayer(accountId = 1131792474, name = "Malr1ne", teamId = 9247354, teamName = "Team Falcons"),
+    ProPlayer(accountId = 86745912, name = "Cr1t-", teamId = null, teamName = null),
+)
+
 @Preview(showBackground = true)
 @Composable
-private fun FavoritesScreenPreview() {
+private fun FavoritesScreenTeamsPreview() {
     Dota2EsportsTrackerTheme {
         FavoritesScreen(
-            uiState = FavoritesUiState(
-                favorites = previewTeams,
-                favoriteIds = previewTeams.map { it.teamId }.toSet(),
-            ),
+            uiState = FavoritesUiState(favoriteTeams = previewTeams),
+            onTabSelected = {},
             onQueryChange = {},
-            onToggleFavorite = {},
+            onToggleTeam = {},
+            onTogglePlayer = {},
             onRetry = {},
         )
     }
@@ -239,16 +345,19 @@ private fun FavoritesScreenPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun FavoritesScreenSearchPreview() {
+private fun FavoritesScreenPlayerSearchPreview() {
     Dota2EsportsTrackerTheme {
         FavoritesScreen(
             uiState = FavoritesUiState(
-                query = "team",
-                searchResults = previewTeams,
-                favoriteIds = setOf(7119388L),
+                tab = FavoritesTab.PLAYERS,
+                query = "ya",
+                playerResults = previewPlayers,
+                favoritePlayers = listOf(previewPlayers.first()),
             ),
+            onTabSelected = {},
             onQueryChange = {},
-            onToggleFavorite = {},
+            onToggleTeam = {},
+            onTogglePlayer = {},
             onRetry = {},
         )
     }
@@ -260,8 +369,10 @@ private fun FavoritesScreenEmptyPreview() {
     Dota2EsportsTrackerTheme {
         FavoritesScreen(
             uiState = FavoritesUiState(),
+            onTabSelected = {},
             onQueryChange = {},
-            onToggleFavorite = {},
+            onToggleTeam = {},
+            onTogglePlayer = {},
             onRetry = {},
         )
     }

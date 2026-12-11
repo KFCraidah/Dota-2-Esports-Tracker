@@ -50,9 +50,9 @@ class MatchesViewModel(
     fun toggleFavorite(teamId: Long, name: String) {
         viewModelScope.launch {
             if (favoriteTeamIds.value.contains(teamId)) {
-                favoritesRepository.removeFavorite(teamId)
+                favoritesRepository.removeFavoriteTeam(teamId)
             } else {
-                favoritesRepository.addFavorite(Team(teamId = teamId, name = name))
+                favoritesRepository.addFavoriteTeam(Team(teamId = teamId, name = name))
             }
         }
     }
