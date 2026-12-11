@@ -1,0 +1,63 @@
+package com.example.dota2esportstracker.work
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.example.dota2esportstracker.Dota2EsportsTrackerApplication
+import com.example.dota2esportstracker.data.db.NotifiedEventEntity
+import com.example.dota2esportstracker.notifications.canPostNotifications
+import com.example.dota2esportstracker.notifications.showMatchStartedNotification
+import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
+
+/** Rows older than this are deleted; those matches ended long ago. */
+private val EVENT_RETENTION_MILLIS = TimeUnit.DAYS.toMillis(7)
+
+/**
+ * Checks every so often whether a favourite team has started a live match and,
+ * if so, posts one notification about it.
+ *
+ * OpenDota has no schedule of upcoming matches, so "the match started" can
+ * only be discovered by polling `/live`. WorkManager's shortest periodic
+ * interval is 15 minutes, which means a notification can be up to a quarter of
+ * an hour late.
+ */
+class LiveMatchWorker(
+    context: Context,
+    parameters: WorkerParameters,
+) : CoroutineWorker(context, parameters) {
+
+    override suspend fun doWork(): Result {
+        val container = (applicationContext as Dota2EsportsTrackerApplication).container
+        val notifiedEventDao = container.notifiedEventDao
+
+        // Nothing to do if the user never allowed notifications.
+        if (!canPostNotifications(applicationContext)) return Result.success()
+
+        val favoriteTeamIds = container.favoritesRepository.favoriteTeamIds.first()
+        if (favoriteTeamIds.isEmpty()) return Result.success()
+
+        val liveMatches = try {
+            container.liveRepository.getLiveProMatches()
+        } catch (_: Exception) {
+            // A failed network call is normal on a phone; try again next time.
+            return Result.retry()
+        }
+
+        val alreadyNotified = notifiedEventDao.allIds().toSet()
+        val events = newMatchStartedEvents(liveMatches, favoriteTeamIds, alreadyNotified)
+
+        val now = System.currentTimeMillis()
+        val shown = events.filter { showMatchStartedNotification(applicationContext, it) }
+        if (shown.isNotEmpty()) {
+            // Only events that actually reached the user are recorded, so a
+            // failed notification is retried rather than silently lost.
+            notifiedEventDao.insertAll(
+                shown.map { NotifiedEventEntity(eventId = it.eventId, notifiedAtMillis = now) }
+            )
+        }
+
+        notifiedEventDao.deleteOlderThan(now - EVENT_RETENTION_MILLIS)
+        return Result.success()
+    }
+}

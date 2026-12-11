@@ -1,6 +1,8 @@
 package com.example.dota2esportstracker
 
 import android.app.Application
+import com.example.dota2esportstracker.notifications.createNotificationChannels
+import com.example.dota2esportstracker.work.scheduleLiveMatchChecks
 
 /**
  * Owns the [AppContainer] so that repositories live as long as the process and
@@ -11,4 +13,13 @@ import android.app.Application
 class Dota2EsportsTrackerApplication : Application() {
 
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Channels must exist before the first notification is posted, and
+        // creating one that already exists does nothing.
+        createNotificationChannels(this)
+        // Uses a unique work name, so this does not pile up schedules.
+        scheduleLiveMatchChecks(this)
+    }
 }

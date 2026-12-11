@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.dota2esportstracker.data.api.OpenDotaApi
 import com.example.dota2esportstracker.data.api.openDotaJson
 import com.example.dota2esportstracker.data.db.AppDatabase
+import com.example.dota2esportstracker.data.db.NotifiedEventDao
 import com.example.dota2esportstracker.data.repository.FavoritesRepository
 import com.example.dota2esportstracker.data.repository.LiveRepository
 import com.example.dota2esportstracker.data.repository.MatchDetailRepository
@@ -54,6 +55,9 @@ class AppContainer(private val context: Context) {
     val liveRepository: LiveRepository by lazy { LiveRepository(openDotaApi) }
 
     private val database: AppDatabase by lazy { AppDatabase.create(context) }
+
+    /** Used by the background worker to avoid repeating a notification. */
+    val notifiedEventDao: NotifiedEventDao by lazy { database.notifiedEventDao() }
 
     val favoritesRepository: FavoritesRepository by lazy {
         FavoritesRepository(

@@ -15,8 +15,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * we do not need in a project this size.
  */
 @Database(
-    entities = [FavoriteTeamEntity::class, FavoritePlayerEntity::class],
-    version = 2,
+    entities = [
+        FavoriteTeamEntity::class,
+        FavoritePlayerEntity::class,
+        NotifiedEventEntity::class,
+    ],
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,6 +28,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun favoriteTeamDao(): FavoriteTeamDao
 
     abstract fun favoritePlayerDao(): FavoritePlayerDao
+
+    abstract fun notifiedEventDao(): NotifiedEventDao
 
     companion object {
         private const val DATABASE_NAME = "dota2_tracker.db"
@@ -49,13 +55,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 3 adds the table that stops a notification repeating. */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `notified_events` (" +
+                        "`eventId` TEXT NOT NULL, " +
+                        "`notifiedAtMillis` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`eventId`))"
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 DATABASE_NAME,
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }
