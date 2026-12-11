@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -29,6 +30,8 @@ import com.example.dota2esportstracker.ui.favorites.FavoritesScreen
 import com.example.dota2esportstracker.ui.favorites.FavoritesViewModel
 import com.example.dota2esportstracker.ui.favorites.TeamRosterScreen
 import com.example.dota2esportstracker.ui.favorites.TeamRosterViewModel
+import com.example.dota2esportstracker.ui.live.LiveScreen
+import com.example.dota2esportstracker.ui.live.LiveViewModel
 import kotlin.reflect.KClass
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -56,6 +59,10 @@ data class SeriesGamesRoute(val seriesId: String)
 @Serializable
 data class MatchDetailRoute(val matchId: Long)
 
+/** Tournament games being played right now. */
+@Serializable
+data object LiveRoute
+
 /** The saved favourite teams and the team search. */
 @Serializable
 data object FavoritesRoute
@@ -81,6 +88,12 @@ private val topLevelDestinations = listOf(
         routeClass = MatchesRoute::class,
         icon = Icons.AutoMirrored.Filled.List,
         labelRes = R.string.nav_matches,
+    ),
+    TopLevelDestination(
+        route = LiveRoute,
+        routeClass = LiveRoute::class,
+        icon = Icons.Filled.PlayArrow,
+        labelRes = R.string.nav_live,
     ),
     TopLevelDestination(
         route = FavoritesRoute,
@@ -124,6 +137,12 @@ fun Dota2NavHost(
     )
     val favoritesViewModel: FavoritesViewModel = viewModel(
         factory = FavoritesViewModel.factory(container.favoritesRepository),
+    )
+    val liveViewModel: LiveViewModel = viewModel(
+        factory = LiveViewModel.factory(
+            repository = container.liveRepository,
+            favoritesRepository = container.favoritesRepository,
+        ),
     )
 
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -221,6 +240,15 @@ fun Dota2NavHost(
                 MatchDetailScreen(
                     viewModel = detailViewModel,
                     onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable<LiveRoute> {
+                LiveScreen(
+                    viewModel = liveViewModel,
+                    // Reuses the match list's toggle so a heart tapped here
+                    // behaves exactly like one tapped on a finished match.
+                    onToggleFavorite = matchesViewModel::toggleFavorite,
                 )
             }
 

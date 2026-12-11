@@ -33,4 +33,11 @@ interface OpenDotaApi {
      */
     @GET("proPlayers")
     suspend fun getProPlayers(): List<ProPlayerDto>
+
+    /**
+     * The 100 games currently being played that Valve considers interesting.
+     * Mostly high MMR public games; the pro ones have to be filtered out.
+     */
+    @GET("live")
+    suspend fun getLiveMatches(): List<LiveMatchDto>
 }
