@@ -21,4 +21,14 @@ interface FavoritePlayerDao {
 
     @Query("DELETE FROM favorite_players WHERE accountId = :accountId")
     suspend fun delete(accountId: Long)
+
+    /**
+     * Moves the stored baseline to the team the player is in now, so the next
+     * team change is compared against the latest situation.
+     */
+    @Query(
+        "UPDATE favorite_players SET lastKnownTeamId = :teamId, lastKnownTeamName = :teamName " +
+            "WHERE accountId = :accountId"
+    )
+    suspend fun updateTeam(accountId: Long, teamId: Long?, teamName: String?)
 }

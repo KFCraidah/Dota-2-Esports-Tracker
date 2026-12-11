@@ -12,11 +12,20 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.net.toUri
+import com.example.dota2esportstracker.MainActivity
 import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.work.MatchStartedEvent
+import com.example.dota2esportstracker.work.TeamChangeEvent
 
-/** Identifier of the channel the user can turn off in Android's settings. */
+/** Identifiers of the channels the user can turn off in Android's settings. */
 const val MATCH_STARTED_CHANNEL_ID = "match_started"
+const val TEAM_CHANGE_CHANNEL_ID = "team_change"
+
+/**
+ * A tag keeps the two kinds of notification in separate numbering spaces, so
+ * a player id can never overwrite a notification about a match id.
+ */
+private const val TEAM_CHANGE_TAG = "team_change"
 
 /**
  * Creates the notification channels. Safe to call on every app start: Android
@@ -26,7 +35,7 @@ const val MATCH_STARTED_CHANNEL_ID = "match_started"
  * so there is no older code path to worry about.
  */
 fun createNotificationChannels(context: Context) {
-    val channel = NotificationChannel(
+    val matchStarted = NotificationChannel(
         MATCH_STARTED_CHANNEL_ID,
         context.getString(R.string.channel_match_started_name),
         NotificationManager.IMPORTANCE_DEFAULT,
@@ -34,8 +43,18 @@ fun createNotificationChannels(context: Context) {
         description = context.getString(R.string.channel_match_started_description)
     }
 
+    val teamChange = NotificationChannel(
+        TEAM_CHANGE_CHANNEL_ID,
+        context.getString(R.string.channel_team_change_name),
+        // A transfer is news, not something to interrupt the user for.
+        NotificationManager.IMPORTANCE_LOW,
+    ).apply {
+        description = context.getString(R.string.channel_team_change_description)
+    }
+
     val manager = context.getSystemService(NotificationManager::class.java)
-    manager.createNotificationChannel(channel)
+    manager.createNotificationChannel(matchStarted)
+    manager.createNotificationChannel(teamChange)
 }
 
 /**
@@ -84,6 +103,47 @@ fun showMatchStartedNotification(context: Context, event: MatchStartedEvent): Bo
         .build()
 
     NotificationManagerCompat.from(context).notify(event.matchId.toInt(), notification)
+    return true
+}
+
+/**
+ * Shows one "a favourite player changed team" notification.
+ *
+ * Unlike a match there is nothing external to open, so tapping it just brings
+ * the app up. Returns false when the notification permission is missing.
+ */
+fun showTeamChangeNotification(context: Context, event: TeamChangeEvent): Boolean {
+    if (!canPostNotifications(context)) return false
+
+    val unnamed = context.getString(R.string.notification_team_change_unnamed_team)
+    val previous = event.previousTeamName ?: unnamed
+    val current = event.newTeamName ?: unnamed
+    val body = when {
+        event.newTeamId == null -> context.getString(R.string.notification_team_change_left, previous)
+        event.previousTeamId == null -> context.getString(R.string.notification_team_change_joined, current)
+        else -> context.getString(R.string.notification_team_change_moved, previous, current)
+    }
+
+    val openApp = Intent(context, MainActivity::class.java)
+    val pendingIntent = PendingIntentCompat.getActivity(
+        context,
+        event.accountId.toInt(),
+        openApp,
+        0,
+        false,
+    )
+
+    val notification = NotificationCompat.Builder(context, TEAM_CHANGE_CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.ic_menu_myplaces)
+        .setContentTitle(context.getString(R.string.notification_team_change_title, event.playerName))
+        .setContentText(body)
+        .setContentIntent(pendingIntent)
+        .setAutoCancel(true)
+        .setPriority(NotificationCompat.PRIORITY_LOW)
+        .build()
+
+    NotificationManagerCompat.from(context)
+        .notify(TEAM_CHANGE_TAG, event.accountId.toInt(), notification)
     return true
 }
 

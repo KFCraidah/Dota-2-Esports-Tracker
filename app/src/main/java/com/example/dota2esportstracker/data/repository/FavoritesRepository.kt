@@ -143,6 +143,28 @@ class FavoritesRepository(
 
     suspend fun removeFavoritePlayer(accountId: Long) = playerDao.delete(accountId)
 
+    /**
+     * Records the team a favourite player is in now.
+     *
+     * The team change notification calls this after telling the user about a
+     * transfer, so the next comparison starts from the new team.
+     */
+    suspend fun updateLastKnownTeam(accountId: Long, teamId: Long?, teamName: String?) =
+        playerDao.updateTeam(accountId, teamId, teamName)
+
+    /**
+     * Downloads the pro player list again and replaces what is cached.
+     *
+     * The background team change check needs this: the cached list can be
+     * hours old, and a stale list would hide exactly the transfer it is
+     * looking for.
+     */
+    suspend fun refreshProPlayers(): List<ProPlayer> {
+        val players = api.getProPlayers().mapNotNull(ProPlayerDto::toProPlayerOrNull)
+        cachedPlayers = players
+        return players
+    }
+
     private suspend fun allTeams(): List<Team> {
         cachedTeams?.let { return it }
         // The API keeps rows for disbanded teams that never got a name; those
@@ -152,12 +174,7 @@ class FavoritesRepository(
         return teams
     }
 
-    private suspend fun allPlayers(): List<ProPlayer> {
-        cachedPlayers?.let { return it }
-        val players = api.getProPlayers().mapNotNull(ProPlayerDto::toProPlayerOrNull)
-        cachedPlayers = players
-        return players
-    }
+    private suspend fun allPlayers(): List<ProPlayer> = cachedPlayers ?: refreshProPlayers()
 }
 
 private fun TeamDto.toTeamOrNull(): Team? {

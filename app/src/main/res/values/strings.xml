@@ -74,6 +74,13 @@
     <string name="notification_match_started_body">Tap to open the tournament stream.</string>
     <string name="notification_match_started_body_unknown_league">Tap to open Twitch. The tournament channel is not known.</string>
     <string name="notification_unknown_team">Your team</string>
+    <string name="channel_team_change_name">Team change</string>
+    <string name="channel_team_change_description">A favorite player moved to a different team.</string>
+    <string name="notification_team_change_title">%1$s changed team</string>
+    <string name="notification_team_change_moved">Moved from %1$s to %2$s</string>
+    <string name="notification_team_change_joined">Joined %1$s</string>
+    <string name="notification_team_change_left">Left %1$s and is not listed in a team</string>
+    <string name="notification_team_change_unnamed_team">an unnamed team</string>
 
     <!-- Navigation -->
     <string name="nav_matches">Matches</string>
