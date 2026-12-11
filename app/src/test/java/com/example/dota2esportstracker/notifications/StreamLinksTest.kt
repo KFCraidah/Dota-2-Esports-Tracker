@@ -68,6 +68,51 @@ class StreamLinksTest {
     }
 
     @Test
+    fun `a tournament with parallel channels offers all of them`() {
+        // EPL runs two English channels so two matches can be shown at once.
+        val channels = StreamLinks.channelsFor(leagueId = 19944, leagueName = "EPL Masters 2026")
+
+        assertEquals(2, channels.size)
+        assertEquals(listOf("EN1", "EN2"), channels.map { it.label })
+    }
+
+    @Test
+    fun `the labels of parallel channels are distinct`() {
+        val channels = StreamLinks.channelsFor(leagueId = 19944, leagueName = "EPL Masters 2026")
+
+        assertEquals(channels.size, channels.map { it.label }.distinct().size)
+        assertEquals(channels.size, channels.map { it.url }.distinct().size)
+    }
+
+    @Test
+    fun `one YouTube streams page covers a tournament on its own`() {
+        val channels = StreamLinks.channelsFor(
+            leagueId = 20635,
+            leagueName = "DreamLeague Season 30",
+        )
+
+        assertEquals(1, channels.size)
+    }
+
+    @Test
+    fun `the first channel is the one a single link points at`() {
+        val channels = StreamLinks.channelsFor(leagueId = 19944, leagueName = "EPL Masters 2026")
+
+        assertEquals(
+            channels.first().url,
+            StreamLinks.urlFor(leagueId = 19944, leagueName = "EPL Masters 2026"),
+        )
+    }
+
+    @Test
+    fun `an unknown tournament still has exactly one channel to open`() {
+        val channels = StreamLinks.channelsFor(leagueId = 18631, leagueName = "护鼠宝")
+
+        assertEquals(1, channels.size)
+        assertEquals(StreamLinks.DOTA_DIRECTORY_URL, channels.single().url)
+    }
+
+    @Test
     fun `knows whether the link is the real tournament channel`() {
         assertTrue(StreamLinks.isKnownTournament(20635, "DreamLeague Season 30"))
         assertFalse(StreamLinks.isKnownTournament(18631, "护鼠宝"))

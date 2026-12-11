@@ -58,9 +58,18 @@ fun createNotificationChannels(context: Context) {
 }
 
 /**
+ * Android refuses to draw more than three buttons on a notification, so a
+ * tournament with more channels than this shows only the first few.
+ */
+private const val MAX_STREAM_ACTIONS = 3
+
+/**
  * Shows one "a favourite team is playing" notification.
  *
- * Tapping it opens the tournament's stream in whatever app handles the link.
+ * Tapping it opens the tournament's first channel. When the organiser runs
+ * several channels in parallel, each one also gets a button, because nothing
+ * in the data says which of them is showing this particular match.
+ *
  * Returns false when the user has not granted the notification permission, in
  * which case nothing is shown and the caller should not record the event as
  * notified.
@@ -75,36 +84,59 @@ fun showMatchStartedNotification(context: Context, event: MatchStartedEvent): Bo
         else -> context.getString(R.string.notification_match_started_title, teamName, opponent)
     }
 
-    val streamUrl = StreamLinks.urlFor(event.leagueId, event.leagueName)
-    val body = if (StreamLinks.isKnownTournament(event.leagueId, event.leagueName)) {
-        context.getString(R.string.notification_match_started_body)
-    } else {
-        context.getString(R.string.notification_match_started_body_unknown_league)
+    val channels = StreamLinks.channelsFor(event.leagueId, event.leagueName)
+    val body = when {
+        !StreamLinks.isKnownTournament(event.leagueId, event.leagueName) ->
+            context.getString(R.string.notification_match_started_body_unknown_league)
+        channels.size > 1 ->
+            context.getString(R.string.notification_match_started_body_several_channels)
+        else -> context.getString(R.string.notification_match_started_body)
     }
 
-    val viewStream = Intent(Intent.ACTION_VIEW, streamUrl.toUri())
-    val pendingIntent = PendingIntentCompat.getActivity(
-        context,
-        // A per-match request code keeps one notification from replacing the
-        // intent of another.
-        event.matchId.toInt(),
-        viewStream,
-        0,
-        false,
-    )
-
-    val notification = NotificationCompat.Builder(context, MATCH_STARTED_CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, MATCH_STARTED_CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_menu_compass)
         .setContentTitle(title)
         .setContentText(body)
-        .setContentIntent(pendingIntent)
+        .setContentIntent(streamIntent(context, event.matchId, 0, channels.first().url))
         .setAutoCancel(true)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-        .build()
 
-    NotificationManagerCompat.from(context).notify(event.matchId.toInt(), notification)
+    // A single channel needs no button: tapping the notification already
+    // opens it, and an unlabelled extra button would only add noise.
+    if (channels.size > 1) {
+        channels.take(MAX_STREAM_ACTIONS).forEachIndexed { index, channel ->
+            builder.addAction(
+                // Zero means no icon, which is what modern Android draws
+                // anyway; the label carries the meaning.
+                0,
+                channel.label,
+                streamIntent(context, event.matchId, index, channel.url),
+            )
+        }
+    }
+
+    NotificationManagerCompat.from(context).notify(event.matchId.toInt(), builder.build())
     return true
 }
+
+/**
+ * Opens one stream address.
+ *
+ * The request code mixes in the channel index so that two buttons of the same
+ * notification never end up sharing a PendingIntent.
+ */
+private fun streamIntent(
+    context: Context,
+    matchId: Long,
+    channelIndex: Int,
+    url: String,
+) = PendingIntentCompat.getActivity(
+    context,
+    matchId.toInt() * MAX_STREAM_ACTIONS + channelIndex,
+    Intent(Intent.ACTION_VIEW, url.toUri()),
+    0,
+    false,
+)
 
 /**
  * Shows one "a favourite player changed team" notification.

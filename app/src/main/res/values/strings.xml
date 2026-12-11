@@ -72,6 +72,7 @@
     <string name="notification_match_started_title">%1$s is playing against %2$s</string>
     <string name="notification_match_started_title_solo">%1$s is playing right now</string>
     <string name="notification_match_started_body">Tap to open the tournament stream.</string>
+    <string name="notification_match_started_body_several_channels">The tournament runs several streams at once. Pick a channel.</string>
     <string name="notification_match_started_body_unknown_league">Tap to open Twitch. The tournament channel is not known.</string>
     <string name="notification_unknown_team">Your team</string>
     <string name="channel_team_change_name">Team change</string>
