@@ -35,6 +35,20 @@
     <string name="match_detail_unknown_player">Unknown player</string>
     <string name="match_detail_empty">OpenDota has no player data for this game yet.</string>
 
+    <!-- Favorites -->
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_search_hint">Search for a team</string>
+    <string name="favorites_saved_header">Your teams</string>
+    <string name="favorites_results_header">Search results</string>
+    <string name="favorites_empty">No favorite teams yet. Search for a team above and tap the star.</string>
+    <string name="favorites_no_results">No teams match “%1$s”.</string>
+    <string name="favorites_add">Add to favorites</string>
+    <string name="favorites_remove">Remove from favorites</string>
+
+    <!-- Navigation -->
+    <string name="nav_matches">Matches</string>
+    <string name="nav_favorites">Favorites</string>
+
     <!-- Errors -->
     <string name="error_no_network">No internet connection. Check your network and try again.</string>
     <string name="error_timeout">The request took too long. Try again.</string>

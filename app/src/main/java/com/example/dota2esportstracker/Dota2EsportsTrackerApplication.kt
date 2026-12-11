@@ -10,5 +10,5 @@ import android.app.Application
  */
 class Dota2EsportsTrackerApplication : Application() {
 
-    val container: AppContainer by lazy { AppContainer() }
+    val container: AppContainer by lazy { AppContainer(this) }
 }

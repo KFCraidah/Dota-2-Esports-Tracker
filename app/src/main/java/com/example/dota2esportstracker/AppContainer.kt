@@ -1,7 +1,10 @@
 package com.example.dota2esportstracker
 
+import android.content.Context
 import com.example.dota2esportstracker.data.api.OpenDotaApi
 import com.example.dota2esportstracker.data.api.openDotaJson
+import com.example.dota2esportstracker.data.db.AppDatabase
+import com.example.dota2esportstracker.data.repository.FavoritesRepository
 import com.example.dota2esportstracker.data.repository.MatchDetailRepository
 import com.example.dota2esportstracker.data.repository.MatchesRepository
 import okhttp3.MediaType.Companion.toMediaType
@@ -18,7 +21,7 @@ import java.util.concurrent.TimeUnit
  * Everything is created with `by lazy`, so an object is built the first time it
  * is actually needed and then reused for the lifetime of the process.
  */
-class AppContainer {
+class AppContainer(private val context: Context) {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -46,6 +49,12 @@ class AppContainer {
     val matchesRepository: MatchesRepository by lazy { MatchesRepository(openDotaApi) }
 
     val matchDetailRepository: MatchDetailRepository by lazy { MatchDetailRepository(openDotaApi) }
+
+    private val database: AppDatabase by lazy { AppDatabase.create(context) }
+
+    val favoritesRepository: FavoritesRepository by lazy {
+        FavoritesRepository(openDotaApi, database.favoriteTeamDao())
+    }
 
     private companion object {
         const val BASE_URL = "https://api.opendota.com/api/"

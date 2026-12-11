@@ -5,8 +5,29 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.dota2esportstracker.R
+import com.example.dota2esportstracker.ui.favorites.FavoritesScreen
+import com.example.dota2esportstracker.ui.favorites.FavoritesViewModel
+import kotlin.reflect.KClass
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -32,6 +53,36 @@ data class SeriesGamesRoute(val seriesId: String)
 /** The scoreboard of one game. */
 @Serializable
 data class MatchDetailRoute(val matchId: Long)
+
+/** The saved favourite teams and the team search. */
+@Serializable
+data object FavoritesRoute
+
+/**
+ * A destination reachable from the bottom bar. Drill-down screens such as the
+ * scoreboard are deliberately not here: the bar is hidden while they are open.
+ */
+private data class TopLevelDestination(
+    val route: Any,
+    val routeClass: KClass<*>,
+    val icon: ImageVector,
+    val labelRes: Int,
+)
+
+private val topLevelDestinations = listOf(
+    TopLevelDestination(
+        route = MatchesRoute,
+        routeClass = MatchesRoute::class,
+        icon = Icons.AutoMirrored.Filled.List,
+        labelRes = R.string.nav_matches,
+    ),
+    TopLevelDestination(
+        route = FavoritesRoute,
+        routeClass = FavoritesRoute::class,
+        icon = Icons.Filled.Favorite,
+        labelRes = R.string.nav_favorites,
+    ),
+)
 
 private const val TRANSITION_MILLIS = 250
 
@@ -60,63 +111,116 @@ fun Dota2NavHost(
 ) {
     // Created here, outside the destinations, so it is shared by both screens.
     val matchesViewModel: MatchesViewModel = viewModel(
-        factory = MatchesViewModel.factory(container.matchesRepository),
+        factory = MatchesViewModel.factory(
+            repository = container.matchesRepository,
+            favoritesRepository = container.favoritesRepository,
+        ),
+    )
+    val favoritesViewModel: FavoritesViewModel = viewModel(
+        factory = FavoritesViewModel.factory(container.favoritesRepository),
     )
 
-    NavHost(
-        navController = navController,
-        startDestination = MatchesRoute,
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = currentEntry?.destination
+    val showBottomBar = topLevelDestinations.any { destination ->
+        currentDestination?.hasRoute(destination.routeClass) == true
+    }
+
+    Scaffold(
         modifier = modifier,
-        enterTransition = {
-            slideInHorizontally(tween(TRANSITION_MILLIS)) { width -> width } +
-                fadeIn(tween(TRANSITION_MILLIS))
+        // The screens below draw their own system bar padding, so the Scaffold
+        // should only reserve room for the navigation bar itself.
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    topLevelDestinations.forEach { destination ->
+                        val selected =
+                            currentDestination?.hasRoute(destination.routeClass) == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    // Keep one entry per tab instead of piling
+                                    // them up, and restore the tab's own state.
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Icon(destination.icon, contentDescription = null)
+                            },
+                            label = { Text(stringResource(destination.labelRes)) },
+                        )
+                    }
+                }
+            }
         },
-        exitTransition = {
-            slideOutHorizontally(tween(TRANSITION_MILLIS)) { width -> -width / 3 } +
-                fadeOut(tween(TRANSITION_MILLIS))
-        },
-        popEnterTransition = {
-            slideInHorizontally(tween(TRANSITION_MILLIS)) { width -> -width / 3 } +
-                fadeIn(tween(TRANSITION_MILLIS))
-        },
-        popExitTransition = {
-            slideOutHorizontally(tween(TRANSITION_MILLIS)) { width -> width } +
-                fadeOut(tween(TRANSITION_MILLIS))
-        },
-    ) {
-        composable<MatchesRoute> {
-            MatchesScreen(
-                viewModel = matchesViewModel,
-                onSeriesClick = { seriesId ->
-                    navController.navigate(SeriesGamesRoute(seriesId))
-                },
-            )
-        }
+    ) { barPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = MatchesRoute,
+            modifier = Modifier
+                .padding(barPadding)
+                .consumeWindowInsets(barPadding),
+            enterTransition = {
+                slideInHorizontally(tween(TRANSITION_MILLIS)) { width -> width } +
+                    fadeIn(tween(TRANSITION_MILLIS))
+            },
+            exitTransition = {
+                slideOutHorizontally(tween(TRANSITION_MILLIS)) { width -> -width / 3 } +
+                    fadeOut(tween(TRANSITION_MILLIS))
+            },
+            popEnterTransition = {
+                slideInHorizontally(tween(TRANSITION_MILLIS)) { width -> -width / 3 } +
+                    fadeIn(tween(TRANSITION_MILLIS))
+            },
+            popExitTransition = {
+                slideOutHorizontally(tween(TRANSITION_MILLIS)) { width -> width } +
+                    fadeOut(tween(TRANSITION_MILLIS))
+            },
+        ) {
+            composable<MatchesRoute> {
+                MatchesScreen(
+                    viewModel = matchesViewModel,
+                    onSeriesClick = { seriesId ->
+                        navController.navigate(SeriesGamesRoute(seriesId))
+                    },
+                )
+            }
 
-        composable<SeriesGamesRoute> { backStackEntry ->
-            val route: SeriesGamesRoute = backStackEntry.toRoute()
-            SeriesGamesScreen(
-                viewModel = matchesViewModel,
-                seriesId = route.seriesId,
-                onBack = { navController.popBackStack() },
-                onGameClick = { matchId ->
-                    navController.navigate(MatchDetailRoute(matchId))
-                },
-            )
-        }
+            composable<SeriesGamesRoute> { backStackEntry ->
+                val route: SeriesGamesRoute = backStackEntry.toRoute()
+                SeriesGamesScreen(
+                    viewModel = matchesViewModel,
+                    seriesId = route.seriesId,
+                    onBack = { navController.popBackStack() },
+                    onGameClick = { matchId ->
+                        navController.navigate(MatchDetailRoute(matchId))
+                    },
+                )
+            }
 
-        composable<MatchDetailRoute> { backStackEntry ->
-            val route: MatchDetailRoute = backStackEntry.toRoute()
-            val detailViewModel: MatchDetailViewModel = viewModel(
-                factory = MatchDetailViewModel.factory(
-                    repository = container.matchDetailRepository,
-                    matchId = route.matchId,
-                ),
-            )
-            MatchDetailScreen(
-                viewModel = detailViewModel,
-                onBack = { navController.popBackStack() },
-            )
+            composable<MatchDetailRoute> { backStackEntry ->
+                val route: MatchDetailRoute = backStackEntry.toRoute()
+                val detailViewModel: MatchDetailViewModel = viewModel(
+                    factory = MatchDetailViewModel.factory(
+                        repository = container.matchDetailRepository,
+                        matchId = route.matchId,
+                    ),
+                )
+                MatchDetailScreen(
+                    viewModel = detailViewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable<FavoritesRoute> {
+                FavoritesScreen(viewModel = favoritesViewModel)
+            }
         }
     }
 }

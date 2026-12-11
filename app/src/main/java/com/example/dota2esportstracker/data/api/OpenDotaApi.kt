@@ -22,4 +22,8 @@ interface OpenDotaApi {
     /** All heroes in the game. Rarely changes, so the result can be cached. */
     @GET("heroes")
     suspend fun getHeroes(): List<HeroDto>
+
+    /** The 1000 highest rated pro teams, best first. Used for picking favourites. */
+    @GET("teams")
+    suspend fun getTeams(): List<TeamDto>
 }

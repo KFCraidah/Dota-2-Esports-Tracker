@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.data.repository.MatchSeries
+import com.example.dota2esportstracker.data.repository.SeriesTeam
 import com.example.dota2esportstracker.ui.components.CenteredBox
+import com.example.dota2esportstracker.ui.components.FavoriteToggle
 import com.example.dota2esportstracker.data.repository.SeriesFormat
 import com.example.dota2esportstracker.data.repository.groupIntoSeries
 import com.example.dota2esportstracker.ui.preview.previewGames
@@ -51,10 +53,13 @@ fun MatchesScreen(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val favoriteTeamIds by viewModel.favoriteTeamIds.collectAsStateWithLifecycle()
     MatchesScreen(
         uiState = uiState,
+        favoriteTeamIds = favoriteTeamIds,
         onRefresh = viewModel::refresh,
         onSeriesClick = onSeriesClick,
+        onToggleFavorite = viewModel::toggleFavorite,
         modifier = modifier,
     )
 }
@@ -63,8 +68,10 @@ fun MatchesScreen(
 @Composable
 fun MatchesScreen(
     uiState: MatchesUiState,
+    favoriteTeamIds: Set<Long>,
     onRefresh: () -> Unit,
     onSeriesClick: (String) -> Unit,
+    onToggleFavorite: (Long, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -131,7 +138,9 @@ fun MatchesScreen(
                 ) { series ->
                     SeriesCard(
                         series = series,
+                        favoriteTeamIds = favoriteTeamIds,
                         onClick = { onSeriesClick(series.id) },
+                        onToggleFavorite = onToggleFavorite,
                     )
                 }
             }
@@ -142,7 +151,9 @@ fun MatchesScreen(
 @Composable
 private fun SeriesCard(
     series: MatchSeries,
+    favoriteTeamIds: Set<Long>,
     onClick: () -> Unit,
+    onToggleFavorite: (Long, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -169,6 +180,11 @@ private fun SeriesCard(
 
             // The score here is games won in the series, not kills in a game.
             Row(verticalAlignment = Alignment.CenterVertically) {
+                SeriesTeamStar(
+                    team = series.teamA,
+                    favoriteTeamIds = favoriteTeamIds,
+                    onToggleFavorite = onToggleFavorite,
+                )
                 TeamName(
                     name = series.teamA.name,
                     isWinner = series.winner == series.teamA,
@@ -178,13 +194,18 @@ private fun SeriesCard(
                 Text(
                     text = "${series.teamA.wins} – ${series.teamB.wins}",
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 )
                 TeamName(
                     name = series.teamB.name,
                     isWinner = series.winner == series.teamB,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1f),
+                )
+                SeriesTeamStar(
+                    team = series.teamB,
+                    favoriteTeamIds = favoriteTeamIds,
+                    onToggleFavorite = onToggleFavorite,
                 )
             }
 
@@ -209,6 +230,27 @@ private fun SeriesCard(
             }
         }
     }
+}
+
+/**
+ * The favourite star for one side of a series. A team that OpenDota has no id
+ * for cannot be saved, so nothing is drawn for it.
+ */
+@Composable
+private fun SeriesTeamStar(
+    team: SeriesTeam,
+    favoriteTeamIds: Set<Long>,
+    onToggleFavorite: (Long, String) -> Unit,
+) {
+    val teamId = team.teamId
+    val name = team.name
+    if (teamId == null || name == null) return
+
+    FavoriteToggle(
+        isFavorite = favoriteTeamIds.contains(teamId),
+        onClick = { onToggleFavorite(teamId, name) },
+        compact = true,
+    )
 }
 
 @Composable
@@ -237,8 +279,10 @@ private fun MatchesScreenSuccessPreview() {
     Dota2EsportsTrackerTheme {
         MatchesScreen(
             uiState = MatchesUiState.Success(previewGames.groupIntoSeries()),
+            favoriteTeamIds = setOf(7119388L),
             onRefresh = {},
             onSeriesClick = {},
+            onToggleFavorite = { _, _ -> },
         )
     }
 }
@@ -249,8 +293,10 @@ private fun MatchesScreenErrorPreview() {
     Dota2EsportsTrackerTheme {
         MatchesScreen(
             uiState = MatchesUiState.Error(R.string.error_no_network),
+            favoriteTeamIds = emptySet(),
             onRefresh = {},
             onSeriesClick = {},
+            onToggleFavorite = { _, _ -> },
         )
     }
 }
@@ -259,6 +305,12 @@ private fun MatchesScreenErrorPreview() {
 @Composable
 private fun MatchesScreenEmptyPreview() {
     Dota2EsportsTrackerTheme {
-        MatchesScreen(uiState = MatchesUiState.Empty, onRefresh = {}, onSeriesClick = {})
+        MatchesScreen(
+            uiState = MatchesUiState.Empty,
+            favoriteTeamIds = emptySet(),
+            onRefresh = {},
+            onSeriesClick = {},
+            onToggleFavorite = { _, _ -> },
+        )
     }
 }
