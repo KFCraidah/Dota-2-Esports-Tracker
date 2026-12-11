@@ -23,7 +23,8 @@ object StreamLinks {
     /** Shown when the tournament is not in the map. */
     const val DOTA_DIRECTORY_URL = "https://www.twitch.tv/directory/category/dota-2"
 
-    private const val DREAMLEAGUE = "https://www.twitch.tv/dreamleague"
+    /** ESL runs both DreamLeague and ESL One on the same channel. */
+    private const val ESL_DOTA2 = "https://www.youtube.com/@esldota2"
 
     /**
      * Matched against the lower-cased league name, which the worker looks up
@@ -31,7 +32,10 @@ object StreamLinks {
      * that does not change between seasons.
      */
     private val urlByNameKeyword: List<Pair<String, String>> = listOf(
-        "dreamleague" to DREAMLEAGUE,
+        "dreamleague" to ESL_DOTA2,
+        // The keyword is compared with `contains`, so it has to be spelled
+        // the way the league name is: OpenDota writes "ESL One Raleigh 2026".
+        "esl one" to ESL_DOTA2,
     )
 
     /**

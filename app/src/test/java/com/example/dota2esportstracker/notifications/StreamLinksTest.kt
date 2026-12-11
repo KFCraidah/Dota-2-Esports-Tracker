@@ -2,16 +2,21 @@ package com.example.dota2esportstracker.notifications
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StreamLinksTest {
 
+    // The tests below deliberately avoid naming a channel address. Which
+    // channel broadcasts a tournament changes; what must keep working is the
+    // matching itself.
+
     @Test
     fun `finds the channel by league name`() {
         // 20635 is DreamLeague Season 30, checked against a real response.
-        assertEquals(
-            "https://www.twitch.tv/dreamleague",
+        assertNotEquals(
+            StreamLinks.DOTA_DIRECTORY_URL,
             StreamLinks.urlFor(leagueId = 20635, leagueName = "DreamLeague Season 30"),
         )
     }
@@ -19,7 +24,7 @@ class StreamLinksTest {
     @Test
     fun `the keyword survives a new season with a new id`() {
         assertEquals(
-            "https://www.twitch.tv/dreamleague",
+            StreamLinks.urlFor(leagueId = 20635, leagueName = "DreamLeague Season 30"),
             StreamLinks.urlFor(leagueId = 99999, leagueName = "DreamLeague Season 31"),
         )
     }
@@ -27,8 +32,18 @@ class StreamLinksTest {
     @Test
     fun `the match is case insensitive`() {
         assertEquals(
-            "https://www.twitch.tv/dreamleague",
+            StreamLinks.urlFor(leagueId = 1, leagueName = "DreamLeague Season 31"),
             StreamLinks.urlFor(leagueId = 1, leagueName = "DREAMLEAGUE SEASON 31"),
+        )
+    }
+
+    @Test
+    fun `a keyword with a space matches the name as OpenDota writes it`() {
+        // Guards against writing "eslone": the comparison is a plain
+        // `contains`, so a missing space makes the entry dead code.
+        assertNotEquals(
+            StreamLinks.DOTA_DIRECTORY_URL,
+            StreamLinks.urlFor(leagueId = 1, leagueName = "ESL One Raleigh 2026"),
         )
     }
 
