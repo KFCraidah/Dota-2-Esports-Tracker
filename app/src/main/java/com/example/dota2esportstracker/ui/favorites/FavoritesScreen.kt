@@ -3,7 +3,6 @@ package com.example.dota2esportstracker.ui.favorites
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,13 +39,14 @@ import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.data.repository.ProPlayer
 import com.example.dota2esportstracker.data.repository.Team
 import com.example.dota2esportstracker.ui.components.CenteredBox
-import com.example.dota2esportstracker.ui.components.FavoriteToggle
+import com.example.dota2esportstracker.ui.components.FavoriteListRow
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
 
 /** Favourite teams and players, with a search box for adding more. */
 @Composable
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
+    onTeamClick: (Team) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -58,6 +57,7 @@ fun FavoritesScreen(
         onQueryChange = viewModel::onQueryChange,
         onToggleTeam = viewModel::toggleFavoriteTeam,
         onTogglePlayer = viewModel::toggleFavoritePlayer,
+        onTeamClick = onTeamClick,
         onRetry = viewModel::retry,
         modifier = modifier,
     )
@@ -71,6 +71,7 @@ fun FavoritesScreen(
     onQueryChange: (String) -> Unit,
     onToggleTeam: (Team) -> Unit,
     onTogglePlayer: (ProPlayer) -> Unit,
+    onTeamClick: (Team) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -161,6 +162,7 @@ fun FavoritesScreen(
                 uiState.tab == FavoritesTab.TEAMS -> TeamsContent(
                     uiState = uiState,
                     onToggleTeam = onToggleTeam,
+                    onTeamClick = onTeamClick,
                     bottomPadding = bottomPadding,
                 )
 
@@ -178,6 +180,7 @@ fun FavoritesScreen(
 private fun TeamsContent(
     uiState: FavoritesUiState,
     onToggleTeam: (Team) -> Unit,
+    onTeamClick: (Team) -> Unit,
     bottomPadding: Dp,
 ) {
     val teams = if (uiState.isSearchActive) uiState.teamResults else uiState.favoriteTeams
@@ -199,11 +202,13 @@ private fun TeamsContent(
         key = { it.teamId },
         bottomPadding = bottomPadding,
     ) { team ->
-        FavoriteRow(
+        FavoriteListRow(
             title = team.name,
-            subtitle = team.tag,
+            // Tapping the row opens the team's players, so say so.
+            subtitle = team.tag ?: stringResource(R.string.favorites_show_players),
             isFavorite = uiState.favoriteTeamIds.contains(team.teamId),
             onToggle = { onToggleTeam(team) },
+            onClick = { onTeamClick(team) },
         )
     }
 }
@@ -233,7 +238,7 @@ private fun PlayersContent(
         key = { it.accountId },
         bottomPadding = bottomPadding,
     ) { player ->
-        FavoriteRow(
+        FavoriteListRow(
             title = player.name,
             subtitle = player.teamName ?: stringResource(R.string.favorites_player_no_team),
             isFavorite = uiState.favoritePlayerIds.contains(player.accountId),
@@ -287,35 +292,6 @@ private fun <T> FavoritesList(
     }
 }
 
-@Composable
-private fun FavoriteRow(
-    title: String,
-    subtitle: String?,
-    isFavorite: Boolean,
-    onToggle: () -> Unit,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            FavoriteToggle(isFavorite = isFavorite, onClick = onToggle)
-        }
-    }
-}
-
 private val previewTeams = listOf(
     Team(teamId = 7119388, name = "Team Spirit", tag = "TS"),
     Team(teamId = 9247354, name = "Team Falcons", tag = "FLCN"),
@@ -338,6 +314,7 @@ private fun FavoritesScreenTeamsPreview() {
             onQueryChange = {},
             onToggleTeam = {},
             onTogglePlayer = {},
+            onTeamClick = {},
             onRetry = {},
         )
     }
@@ -358,6 +335,7 @@ private fun FavoritesScreenPlayerSearchPreview() {
             onQueryChange = {},
             onToggleTeam = {},
             onTogglePlayer = {},
+            onTeamClick = {},
             onRetry = {},
         )
     }
@@ -373,6 +351,7 @@ private fun FavoritesScreenEmptyPreview() {
             onQueryChange = {},
             onToggleTeam = {},
             onTogglePlayer = {},
+            onTeamClick = {},
             onRetry = {},
         )
     }

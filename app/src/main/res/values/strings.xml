@@ -45,12 +45,17 @@
     <string name="favorites_saved_players_header">Your players</string>
     <string name="favorites_results_header">Search results</string>
     <string name="favorites_player_no_team">No team</string>
+    <string name="favorites_show_players">Tap to see the players</string>
     <string name="favorites_loading_players">Loading the player list. This takes a moment the first time.</string>
     <string name="favorites_empty_teams">No favorite teams yet. Search for a team above and tap the heart.</string>
     <string name="favorites_empty_players">No favorite players yet. Search for a player above and tap the heart.</string>
     <string name="favorites_no_results">No teams match “%1$s”.</string>
     <string name="favorites_add">Add to favorites</string>
     <string name="favorites_remove">Remove from favorites</string>
+
+    <!-- Team roster -->
+    <string name="roster_subtitle">Current players</string>
+    <string name="roster_empty">OpenDota lists no current players for this team.</string>
 
     <!-- Navigation -->
     <string name="nav_matches">Matches</string>

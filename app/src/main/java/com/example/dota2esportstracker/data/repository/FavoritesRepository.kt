@@ -55,6 +55,9 @@ class FavoritesRepository(
     val favoritePlayers: Flow<List<ProPlayer>> =
         playerDao.observeAll().map { rows -> rows.map(FavoritePlayerEntity::toProPlayer) }
 
+    val favoritePlayerIds: Flow<Set<Long>> =
+        playerDao.observeIds().map { it.toSet() }
+
     private var cachedTeams: List<Team>? = null
     private var cachedPlayers: List<ProPlayer>? = null
 
@@ -97,6 +100,18 @@ class FavoritesRepository(
             )
             .take(MAX_SEARCH_RESULTS)
     }
+
+    /**
+     * The players OpenDota currently lists as members of [teamId], in
+     * alphabetical order.
+     *
+     * This reuses the already cached player list instead of asking for a
+     * roster endpoint, so opening a team costs no extra request.
+     */
+    suspend fun playersForTeam(teamId: Long): List<ProPlayer> =
+        allPlayers()
+            .filter { it.teamId == teamId }
+            .sortedBy { it.name.lowercase() }
 
     suspend fun addFavoriteTeam(team: Team) {
         teamDao.insert(

@@ -27,6 +27,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.ui.favorites.FavoritesScreen
 import com.example.dota2esportstracker.ui.favorites.FavoritesViewModel
+import com.example.dota2esportstracker.ui.favorites.TeamRosterScreen
+import com.example.dota2esportstracker.ui.favorites.TeamRosterViewModel
 import kotlin.reflect.KClass
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -57,6 +59,10 @@ data class MatchDetailRoute(val matchId: Long)
 /** The saved favourite teams and the team search. */
 @Serializable
 data object FavoritesRoute
+
+/** The current players of one team, so they can be saved as favourites. */
+@Serializable
+data class TeamRosterRoute(val teamId: Long, val teamName: String)
 
 /**
  * A destination reachable from the bottom bar. Drill-down screens such as the
@@ -219,7 +225,27 @@ fun Dota2NavHost(
             }
 
             composable<FavoritesRoute> {
-                FavoritesScreen(viewModel = favoritesViewModel)
+                FavoritesScreen(
+                    viewModel = favoritesViewModel,
+                    onTeamClick = { team ->
+                        navController.navigate(TeamRosterRoute(team.teamId, team.name))
+                    },
+                )
+            }
+
+            composable<TeamRosterRoute> { backStackEntry ->
+                val route: TeamRosterRoute = backStackEntry.toRoute()
+                val rosterViewModel: TeamRosterViewModel = viewModel(
+                    factory = TeamRosterViewModel.factory(
+                        repository = container.favoritesRepository,
+                        teamId = route.teamId,
+                    ),
+                )
+                TeamRosterScreen(
+                    viewModel = rosterViewModel,
+                    teamName = route.teamName,
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
     }
