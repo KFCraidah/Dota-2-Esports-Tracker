@@ -69,6 +69,35 @@ Live screen re-fetches `/live` every 30 seconds while it is open, and stops as
 soon as the user navigates away (`repeatOnLifecycle(RESUMED)`), so the polling
 never continues in the background.
 
+## 4b. `/live` keeps finished games on its list
+
+A game that has ended does not disappear from `/live`. It stays there with its
+score, its net worth lead and its clock frozen at the final values. Two games
+of the same Bo3 can therefore appear to be running at the same time between
+the same two teams, which is impossible.
+
+Measured example (14.12.2026):
+
+| match_id | `/live` says | `/matches/{id}` says |
+| --- | --- | --- |
+| 9142613548 | live, 7-38, clock 2030 s | started 10:19, duration 2030 s, ended ~10:53 |
+| 9142686573 | live, 37-13, clock 1995 s | started 11:17, duration 1995 s, ended ~11:51 |
+
+Both were still listed as live at 12:25. Note that each frozen clock equals
+that match's final duration exactly.
+
+There is no "finished" flag in the `/live` response, so the app cross-checks
+instead: a match id that has already appeared in `/proMatches` has certainly
+ended and is dropped from the live list. Both ids above were in `/proMatches`
+within the hour. The same list is fetched anyway for the league names, so the
+filter costs no extra request; it is cached for five minutes, which is short
+enough to notice a game ending while the app is open.
+
+If `/proMatches` cannot be fetched, the unfiltered list is shown rather than
+an error. The filter also protects the notifications, which read the same
+list: without it the app could announce that a favourite team "is playing" a
+match that finished an hour earlier.
+
 ## 5. Rate limits
 
 OpenDota's free tier allows roughly 60 requests per minute and 3000 per day

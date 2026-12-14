@@ -119,3 +119,6 @@ version:
 * A stream link points at the tournament's main channel, not at the exact game.
 * The `/live` data itself carries the broadcast delay the tournament applies
   (900 seconds in the games we sampled); the app cannot remove it.
+* `/live` keeps finished games on its list with the clock frozen. The app
+  drops any game that has already reached `/proMatches`, but a game that has
+  only just ended can linger for a moment.
