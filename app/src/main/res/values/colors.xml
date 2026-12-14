@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Shown for the fraction of a second between tapping the icon and Compose
+      drawing the first frame. Same value as NightBackground in Color.kt, so
+      the launch does not flash white.
+    -->
+    <color name="window_background">#FF0B0E11</color>
+</resources>

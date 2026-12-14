@@ -19,6 +19,13 @@ of our own.
 | **Favourites** | Pick favourite teams and players. Stored locally in Room; they drive the notifications. |
 | **Settings** | One switch that turns all notifications on and off, plus a shortcut to Android's own notification settings if the system has blocked them. |
 
+### Look
+
+The app is dark whatever the phone's own setting is, with the Dire red as the
+accent and the Radiant green reserved for a won match. Dynamic colour is
+deliberately off, so the palette does not change with the user's wallpaper. The
+light scheme still exists and works (`Dota2EsportsTrackerTheme(darkTheme = false)`).
+
 ### Notifications
 
 * **Match started** – a favourite team appears in `/live`. Tapping the

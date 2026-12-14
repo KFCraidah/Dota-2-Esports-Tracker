@@ -14,8 +14,10 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -192,6 +194,15 @@ fun Dota2NavHost(
                                 Icon(destination.icon, contentDescription = null)
                             },
                             label = { Text(stringResource(destination.labelRes)) },
+                            // The default pill is painted in the secondary
+                            // colour, which this theme reserves for a won
+                            // match. A neutral pill with the accent on the
+                            // icon keeps that meaning unambiguous.
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            ),
                         )
                     }
                 }

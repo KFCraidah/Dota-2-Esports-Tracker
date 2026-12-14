@@ -205,8 +205,10 @@ private fun TeamCard(
                             stringResource(R.string.match_detail_defeat)
                         },
                         style = MaterialTheme.typography.labelLarge,
+                        // Green for the winner, the way a Radiant victory
+                        // reads in game; the loser stays muted.
                         color = if (won) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
