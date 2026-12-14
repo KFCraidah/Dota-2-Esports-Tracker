@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Dota 2 Esports Tracker</string>
 
     <!-- Series list -->
@@ -11,7 +11,8 @@
     <string name="match_unknown_league">Unknown league</string>
 
     <!-- Series -->
-    <string name="series_bo1">Bo1</string>
+    <!-- Bo1 = best of one. Dota terminology, not a typo. -->
+    <string name="series_bo1" tools:ignore="Typos">Bo1</string>
     <string name="series_bo3">Bo3</string>
     <string name="series_bo5">Bo5</string>
     <string name="series_unknown_format">Series</string>

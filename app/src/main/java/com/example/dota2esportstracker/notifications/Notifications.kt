@@ -1,6 +1,7 @@
 package com.example.dota2esportstracker.notifications
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -74,6 +75,9 @@ private const val MAX_STREAM_ACTIONS = 3
  * which case nothing is shown and the caller should not record the event as
  * notified.
  */
+// The permission is checked by canPostNotifications() on the first line, but
+// lint cannot follow a check that lives in another function.
+@SuppressLint("MissingPermission")
 fun showMatchStartedNotification(context: Context, event: MatchStartedEvent): Boolean {
     if (!canPostNotifications(context)) return false
 
@@ -144,6 +148,8 @@ private fun streamIntent(
  * Unlike a match there is nothing external to open, so tapping it just brings
  * the app up. Returns false when the notification permission is missing.
  */
+// Same as above: canPostNotifications() guards the notify() call below.
+@SuppressLint("MissingPermission")
 fun showTeamChangeNotification(context: Context, event: TeamChangeEvent): Boolean {
     if (!canPostNotifications(context)) return false
 

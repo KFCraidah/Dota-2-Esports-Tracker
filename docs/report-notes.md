@@ -1,0 +1,127 @@
+# Report notes: limitations and design decisions
+
+Notes for the course report. Everything here is a deliberate choice or a limit
+of the data source, not a bug waiting to be fixed.
+
+## 1. Notifications arrive at most every 15 minutes
+
+Android's `WorkManager` enforces a minimum period of 15 minutes for
+`PeriodicWorkRequest`, and even that is a *target*, not a promise: the system
+batches background work and may delay it further when the device is dozing.
+
+Consequences:
+
+* A "match started" notification can arrive up to ~15 minutes after the game
+  actually began. For a Bo3 that is acceptable; for a short game it can mean
+  the notification arrives when the game is nearly over.
+* There is no way around this without a push backend (a server that watches
+  the API and sends FCM messages), which was out of scope for this project.
+
+The live-match check runs every 15 minutes; the team-change check runs every
+6 hours, because transfers happen on a scale of days and polling `/proPlayers`
+more often would waste requests.
+
+Both are scheduled as *unique* work, so rotating the screen or restarting the
+app cannot schedule them twice.
+
+## 2. OpenDota has no schedule of upcoming matches
+
+The API exposes finished matches (`/proMatches`), running matches (`/live`) and
+players/teams/heroes — but nothing about *future* games. There is therefore no
+"next match in 2 hours" view and no pre-game reminder; the app can only react
+once a game is already live.
+
+Liquipedia has schedule data, but their terms forbid scraping their pages, so
+it was not used.
+
+## 3. Stream links point at the tournament, not at the match
+
+Neither `/live` nor `/proMatches` says where a game is being broadcast. The app
+keeps a small hand-written map in `notifications/StreamLinks.kt` from a
+tournament to its channel(s).
+
+Design details worth mentioning in the report:
+
+* **Matching is done by league *name*, not league id.** Every season gets a new
+  league id ("DreamLeague Season 30" is a different id from Season 29), so an
+  id-based map would need updating constantly. A keyword such as
+  `"dreamleague"` keeps working across seasons. A league-id map still exists as
+  an exception path for cases where the name is not usable.
+* **One tournament can have several channels.** EPL, for example, broadcasts on
+  two English Kick channels at once so that two concurrent matches can both be
+  shown. The app therefore stores a *list* of channels per tournament; the
+  notification gets one button per channel and the Live screen shows a small
+  menu. Nothing in the data tells us which channel carries which match, so the
+  user picks.
+* **Unknown tournaments fall back** to the Twitch Dota 2 directory
+  (`twitch.tv/directory/category/dota-2`), and the notification text says so
+  instead of pretending to know.
+
+## 4. Live data has the tournament's own broadcast delay
+
+`/live` contains a `delay` field — the delay the *tournament* applies to its
+own broadcast so that players cannot be spied on. In the games we sampled it
+was 900 seconds (15 minutes). This is not the app's refresh rate and the app
+cannot reduce it: OpenDota does not have the real-time state either.
+
+What the app *can* control is how fresh its copy of that delayed data is. The
+Live screen re-fetches `/live` every 30 seconds while it is open, and stops as
+soon as the user navigates away (`repeatOnLifecycle(RESUMED)`), so the polling
+never continues in the background.
+
+## 5. Rate limits
+
+OpenDota's free tier allows roughly 60 requests per minute and 3000 per day
+(measured from the `X-Rate-Limit-Remaining-*` response headers). The app stays
+far below that:
+
+* league names are fetched once and cached in memory,
+* the background workers make one request per run,
+* the Live screen's 30-second polling only runs while that screen is visible.
+
+Cloudflare reports `cf-cache-status: DYNAMIC` for `/live`, i.e. responses are
+not cached by the CDN, so every poll is a real request.
+
+## 6. Duplicate notifications are prevented in the database
+
+Each notified event gets an id (`match_started:<matchId>` or
+`team_change:<accountId>:<teamId>`) stored in a Room table. The worker only
+notifies about ids it has not seen. Rows older than 7 days are pruned so the
+table cannot grow forever.
+
+For team changes, the comparison uses the **team id**, not the team name —
+organisations rename themselves without any player moving.
+
+A player who disappears from `/proPlayers` is skipped rather than reported as
+having left their team: the API omitting a player is not evidence of a
+transfer.
+
+## 7. Things deliberately left out
+
+* **No accounts, no login, no ads, no payments.** Favourites live only on the
+  device.
+* **No own backend.** Everything talks directly to OpenDota.
+* **No hero statistics screen.** It was the lowest-priority feature and time
+  ran out.
+* **No UI tests.** Compose previews plus manual testing on the emulator were
+  judged a better use of the remaining time.
+* **Dependency upgrades suggested by lint were not applied** (Compose BOM,
+  core-ktx, activity-compose, test libraries). Upgrading a working project in
+  its final days risks breaking a build for no visible benefit; the warnings
+  are documented rather than silenced.
+
+## 8. What was verified by hand on the emulator
+
+* "Match started" notification: posted, opened the correct stream, and used the
+  `match_started` channel.
+* Settings switch: with notifications off, `dumpsys jobscheduler` showed zero
+  scheduled jobs for the app; with it on, two.
+* League-name matching: a notification for a DreamLeague game resolved the
+  channel purely from the league name, with the league-id map empty.
+* Live auto-refresh: `/live` requests exactly 30 seconds apart while the screen
+  was open, and none at all after switching tabs.
+
+Two things could not be seen in the running app, because no suitable real event
+occurred during development: the **team-change notification** and the
+**multi-channel Watch menu**. Both are covered by unit tests and, for the menu,
+by a Compose preview.
