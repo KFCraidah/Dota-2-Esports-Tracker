@@ -14,15 +14,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.data.repository.LiveMatch
+import com.example.dota2esportstracker.notifications.StreamLinks
 import com.example.dota2esportstracker.ui.components.CenteredBox
 import com.example.dota2esportstracker.ui.components.FavoriteToggle
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
@@ -233,6 +241,48 @@ private fun LiveMatchCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+
+            WatchButton(match = match)
+        }
+    }
+}
+
+/**
+ * Opens the tournament's stream.
+ *
+ * With a single channel the button opens it straight away. Organisers that
+ * run several channels in parallel get a menu instead, because nothing in the
+ * data says which of them is showing this particular game.
+ */
+@Composable
+private fun WatchButton(match: LiveMatch) {
+    val uriHandler = LocalUriHandler.current
+    val channels = StreamLinks.channelsFor(match.leagueId, match.leagueName)
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Box {
+        TextButton(
+            onClick = {
+                if (channels.size == 1) {
+                    uriHandler.openUri(channels.single().url)
+                } else {
+                    menuOpen = true
+                }
+            },
+        ) {
+            Text(text = stringResource(R.string.live_watch))
+        }
+
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            channels.forEach { channel ->
+                DropdownMenuItem(
+                    text = { Text(channel.label) },
+                    onClick = {
+                        menuOpen = false
+                        uriHandler.openUri(channel.url)
+                    },
+                )
             }
         }
     }

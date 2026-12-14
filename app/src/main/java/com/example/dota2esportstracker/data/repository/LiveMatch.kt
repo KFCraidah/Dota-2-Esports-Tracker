@@ -17,6 +17,12 @@ data class LiveMatch(
     val gameTimeSeconds: Int,
     val spectators: Int,
     val delaySeconds: Int,
+    /**
+     * Filled in by the repository, because `/live` carries only the id. Null
+     * when the name could not be looked up, which costs a less precise
+     * stream link and nothing else.
+     */
+    val leagueName: String? = null,
 ) {
     /** Null while the teams are even, otherwise the side that is ahead. */
     val leadingTeamName: String?

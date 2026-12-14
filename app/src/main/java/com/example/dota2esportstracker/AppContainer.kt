@@ -53,7 +53,9 @@ class AppContainer(private val context: Context) {
 
     val matchDetailRepository: MatchDetailRepository by lazy { MatchDetailRepository(openDotaApi) }
 
-    val liveRepository: LiveRepository by lazy { LiveRepository(openDotaApi) }
+    val liveRepository: LiveRepository by lazy {
+        LiveRepository(api = openDotaApi, matchesRepository = matchesRepository)
+    }
 
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }
 

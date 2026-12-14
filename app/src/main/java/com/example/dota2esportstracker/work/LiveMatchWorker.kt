@@ -3,7 +3,6 @@ package com.example.dota2esportstracker.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.example.dota2esportstracker.AppContainer
 import com.example.dota2esportstracker.Dota2EsportsTrackerApplication
 import com.example.dota2esportstracker.data.db.NotifiedEventEntity
 import com.example.dota2esportstracker.notifications.canPostNotifications
@@ -52,11 +51,7 @@ class LiveMatchWorker(
         val events = newMatchStartedEvents(liveMatches, favoriteTeamIds, alreadyNotified)
 
         val now = System.currentTimeMillis()
-        // Looking up league names costs a second request, so it only happens
-        // when there is actually something to notify about. Most runs find
-        // nothing and stop here.
-        val named = if (events.isEmpty()) events else withLeagueNames(events, container)
-        val shown = named.filter { showMatchStartedNotification(applicationContext, it) }
+        val shown = events.filter { showMatchStartedNotification(applicationContext, it) }
         if (shown.isNotEmpty()) {
             // Only events that actually reached the user are recorded, so a
             // failed notification is retried rather than silently lost.
@@ -67,23 +62,5 @@ class LiveMatchWorker(
 
         notifiedEventDao.deleteOlderThan(now - EVENT_RETENTION_MILLIS)
         return Result.success()
-    }
-
-    /**
-     * Adds the tournament name to each event so the notification can pick the
-     * right stream channel. A failure here is not worth a retry: the
-     * notification is still correct, only its link falls back to the general
-     * Dota 2 directory.
-     */
-    private suspend fun withLeagueNames(
-        events: List<MatchStartedEvent>,
-        container: AppContainer,
-    ): List<MatchStartedEvent> {
-        val leagueNames = try {
-            container.matchesRepository.getLeagueNames()
-        } catch (_: Exception) {
-            return events
-        }
-        return events.map { event -> event.copy(leagueName = leagueNames[event.leagueId]) }
     }
 }

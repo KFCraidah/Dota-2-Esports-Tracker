@@ -10,10 +10,7 @@ data class MatchStartedEvent(
     val leagueId: Long,
     val favoriteTeamName: String?,
     val opponentName: String?,
-    /**
-     * Filled in after detection, because `/live` does not carry it. Null when
-     * the name could not be looked up, which only costs a less precise link.
-     */
+    /** Decides which stream channel is offered. Null when it is unknown. */
     val leagueName: String? = null,
 )
 
@@ -56,6 +53,7 @@ fun newMatchStartedEvents(
             leagueId = match.leagueId,
             favoriteTeamName = if (radiantIsFavorite) match.radiantName else match.direName,
             opponentName = if (radiantIsFavorite) match.direName else match.radiantName,
+            leagueName = match.leagueName,
         )
     }
 }

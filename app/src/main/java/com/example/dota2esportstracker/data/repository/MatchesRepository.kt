@@ -25,12 +25,24 @@ class MatchesRepository(private val api: OpenDotaApi) {
      * so the notification can look the name up and recognise a tournament by
      * what it is called rather than by this season's number.
      */
-    suspend fun getLeagueNames(): Map<Long, String> =
-        api.getProMatches()
+    suspend fun getLeagueNames(): Map<Long, String> {
+        cachedLeagueNames?.let { return it }
+
+        val names = api.getProMatches()
             .mapNotNull { match ->
                 val id = match.leagueId ?: return@mapNotNull null
                 val name = match.leagueName?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 id to name
             }
             .toMap()
+        cachedLeagueNames = names
+        return names
+    }
+
+    /**
+     * Kept for the lifetime of the process. Tournament names do not change,
+     * and the only thing a stale map can miss is a tournament that started
+     * after the app did, which would not be in the stream link map either.
+     */
+    private var cachedLeagueNames: Map<Long, String>? = null
 }
