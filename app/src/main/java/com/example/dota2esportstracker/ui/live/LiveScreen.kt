@@ -319,6 +319,8 @@ private val previewMatches = listOf(
         gameTimeSeconds = 3692,
         spectators = 822,
         delaySeconds = 900,
+        // One channel: tapping Watch opens it straight away.
+        leagueName = "DreamLeague Season 30",
     ),
     LiveMatch(
         matchId = 9134937879,
@@ -333,6 +335,8 @@ private val previewMatches = listOf(
         gameTimeSeconds = 1924,
         spectators = 353,
         delaySeconds = 900,
+        // Two parallel channels: tapping Watch opens a menu.
+        leagueName = "EPL Masters 2026",
     ),
 )
 
