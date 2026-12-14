@@ -9,6 +9,7 @@ import com.example.dota2esportstracker.data.repository.LiveMatch
 import com.example.dota2esportstracker.data.repository.LiveRepository
 import com.example.dota2esportstracker.util.toUserMessageRes
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -50,14 +51,33 @@ class LiveViewModel(
             initialValue = LiveUiState.Loading,
         )
 
+    private var loadJob: Job? = null
+
     init {
         refresh()
     }
 
-    fun refresh() {
-        viewModelScope.launch {
-            loaded.value = LiveUiState.Loading
-            loaded.value = try {
+    /** The user asked for new data, so showing a spinner is expected. */
+    fun refresh() = load(showLoading = true)
+
+    /**
+     * Called on a timer while the screen is open.
+     *
+     * This one must not blank the screen: replacing the games with a spinner
+     * every half minute would make the list flicker and throw away the user's
+     * scroll position. A failed silent update keeps the previous games on
+     * screen too, since stale scores are more useful than an error page the
+     * user never asked for.
+     */
+    fun autoRefresh() = load(showLoading = false)
+
+    private fun load(showLoading: Boolean) {
+        // A refresh that is still running would otherwise overwrite this one.
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (showLoading) loaded.value = LiveUiState.Loading
+
+            val newState = try {
                 val matches = repository.getLiveProMatches()
                 if (matches.isEmpty()) LiveUiState.Empty else LiveUiState.Success(matches)
             } catch (cancellation: CancellationException) {
@@ -65,6 +85,9 @@ class LiveViewModel(
             } catch (error: Exception) {
                 LiveUiState.Error(error.toUserMessageRes())
             }
+
+            val silentFailure = !showLoading && newState is LiveUiState.Error
+            if (!silentFailure) loaded.value = newState
         }
     }
 

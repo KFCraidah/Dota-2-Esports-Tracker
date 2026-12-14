@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import com.example.dota2esportstracker.R
 import com.example.dota2esportstracker.data.repository.LiveMatch
 import com.example.dota2esportstracker.notifications.StreamLinks
@@ -47,6 +52,16 @@ import com.example.dota2esportstracker.util.formatDuration
 import com.example.dota2esportstracker.util.formatThousands
 import kotlin.math.abs
 
+/**
+ * How often the screen fetches again on its own.
+ *
+ * The games themselves reach OpenDota on the tournament's own broadcast delay
+ * (the "15 min delay" on each card), so there is nothing to gain from asking
+ * more often than this. OpenDota allows 60 requests a minute and about 3000 a
+ * day, and this only runs while the screen is actually in front of the user.
+ */
+private const val AUTO_REFRESH_MILLIS = 30_000L
+
 /** Tournament games being played right now, favourites first. */
 @Composable
 fun LiveScreen(
@@ -56,6 +71,8 @@ fun LiveScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val favoriteTeamIds by viewModel.favoriteTeamIds.collectAsStateWithLifecycle()
+
+    AutoRefresh(onRefresh = viewModel::autoRefresh)
 
     LiveScreen(
         uiState = uiState,
@@ -283,6 +300,30 @@ private fun WatchButton(match: LiveMatch) {
                         uriHandler.openUri(channel.url)
                     },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Keeps the screen up to date without the user tapping anything.
+ *
+ * `repeatOnLifecycle` is what makes this safe: the loop is cancelled when the
+ * app goes to the background and started again when it returns, so a phone in
+ * a pocket never polls OpenDota. Leaving the Live tab removes this composable
+ * from the screen, which cancels the effect as well.
+ */
+@Composable
+private fun AutoRefresh(onRefresh: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                // The first load already happened in the ViewModel, so wait
+                // before asking again.
+                delay(AUTO_REFRESH_MILLIS)
+                onRefresh()
             }
         }
     }
