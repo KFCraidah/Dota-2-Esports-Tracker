@@ -55,10 +55,10 @@ import kotlin.math.abs
 /**
  * How often the screen fetches again on its own.
  *
- * The games themselves reach OpenDota on the tournament's own broadcast delay
- * (the "15 min delay" on each card), so there is nothing to gain from asking
- * more often than this. OpenDota allows 60 requests a minute and about 3000 a
- * day, and this only runs while the screen is actually in front of the user.
+ * The games reach OpenDota on the tournament's own broadcast delay, so there
+ * is nothing to gain from asking more often than this. OpenDota allows 60
+ * requests a minute and about 3000 a day, and this only runs while the screen
+ * is actually in front of the user.
  */
 private const val AUTO_REFRESH_MILLIS = 30_000L
 
@@ -248,16 +248,11 @@ private fun LiveMatchCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (match.delaySeconds > 0) {
-                    Text(
-                        text = stringResource(
-                            R.string.live_delay,
-                            match.delaySeconds / 60,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // The API's `delay` field used to be shown here. It measures
+                // how far the data is behind the real game, which sounds like
+                // a warning but is not one: streams run further behind still,
+                // so this screen is typically ahead of what the user is
+                // watching, not behind it.
             }
 
             WatchButton(match = match)

@@ -53,6 +53,11 @@ Design details worth mentioning in the report:
   notification gets one button per channel and the Live screen shows a small
   menu. Nothing in the data tells us which channel carries which match, so the
   user picks.
+* **The keyword has to be the name OpenDota registers, not the name the
+  broadcast uses.** CIS Battle 5 is registered as "PREMIER SERIES 2"
+  (league id 19635), so a keyword of "cis battle" would never have fired. The
+  only way to find this out is to read the real response; the tournament's own
+  branding is no guide.
 * **Unknown tournaments fall back** to the Twitch Dota 2 directory
   (`twitch.tv/directory/category/dota-2`), and the notification text says so
   instead of pretending to know.
@@ -63,6 +68,13 @@ Design details worth mentioning in the report:
 own broadcast so that players cannot be spied on. In the games we sampled it
 was 900 seconds (15 minutes). This is not the app's refresh rate and the app
 cannot reduce it: OpenDota does not have the real-time state either.
+
+The card used to show this number as "15 min delay", and that was removed,
+because it measures the wrong thing from the viewer's point of view. Watching
+CIS Battle 5 on Twitch next to the app, the app was about **five minutes
+ahead of the stream**: the data lags the real game by 15 minutes, but the
+broadcast lags it by more still. A label saying "delay" therefore suggested
+the app was behind what the user was watching, when in fact it can spoil it.
 
 What the app *can* control is how fresh its copy of that delayed data is. The
 Live screen re-fetches `/live` every 30 seconds while it is open, and stops as

@@ -53,6 +53,15 @@ object StreamLinks {
     )
 
     /**
+     * The CIS Battle tournaments. OpenDota registers them under the name
+     * "PREMIER SERIES", not under the name the broadcast uses, so the keyword
+     * has to be the registered one.
+     */
+    private val cisDota2 = listOf(
+        StreamChannel("Twitch", "https://www.twitch.tv/cisdota2"),
+    )
+
+    /**
      * Matched against the lower-cased league name, which the worker looks up
      * from the recent pro matches. Keep the keyword to the part of the name
      * that does not change between seasons, and spell it the way OpenDota
@@ -63,6 +72,7 @@ object StreamLinks {
         "dreamleague" to eslDota2,
         "esl one" to eslDota2,
         "epl" to eplDota,
+        "premier series" to cisDota2,
     )
 
     /**

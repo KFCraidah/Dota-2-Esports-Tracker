@@ -64,7 +64,6 @@
     <string name="live_spectators">%1$s watching</string>
     <string name="live_lead">%1$s leads by %2$s gold</string>
     <string name="live_lead_even">Net worth even</string>
-    <string name="live_delay">%1$d min delay</string>
     <string name="live_watch">Watch</string>
     <string name="live_empty">No tournament game is being played right now.</string>
 

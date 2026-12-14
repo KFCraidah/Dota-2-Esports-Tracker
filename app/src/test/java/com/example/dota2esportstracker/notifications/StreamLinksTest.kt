@@ -48,6 +48,16 @@ class StreamLinksTest {
     }
 
     @Test
+    fun `matches the name OpenDota registers, not the one the broadcast uses`() {
+        // The CIS Battle tournaments are registered as "PREMIER SERIES", so
+        // that is the keyword; "cis battle" would never appear in the data.
+        assertNotEquals(
+            StreamLinks.DOTA_DIRECTORY_URL,
+            StreamLinks.urlFor(leagueId = 19635, leagueName = "PREMIER SERIES 2"),
+        )
+    }
+
+    @Test
     fun `a known tournament without a name falls back to the directory`() {
         // The name lookup is allowed to fail; the notification still works,
         // only its link is less precise.
