@@ -5,7 +5,9 @@ const {
 } = require("C:/Users/eelir/.claude/skills/synced/1e08b6f4-5c03-4eaf-9057-5a2f69ab91c2_fc45723e-4cdf-4dc8-b605-7d87998f1712/pptx/scripts/apply_theme.js");
 
 const IMG = "C:/Users/eelir/AndroidStudioProjects/Dota2EsportsTracker/docs/presentation/images/";
+// Override with DECK_OUT when the real deck is open in PowerPoint and locked.
 const OUT =
+  process.env.DECK_OUT ||
   "C:/Users/eelir/AndroidStudioProjects/Dota2EsportsTracker/docs/presentation/Dota2EsportsTracker-esitys.pptx";
 
 const THEME = {
@@ -1151,7 +1153,7 @@ s.addText(
   ],
   { x: 7.9, y: 5.5, w: 4.4, h: 0.82, fontSize: 11, isTextBox: true, margin: 0 }
 );
-body(s, "Lähde: ccusage, 10.–15.12.2026. Hinta syntyy keskustelun pituudesta, ei kirjoitetun koodin määrästä.", {
+body(s, "Lähde: ccusage. Neljä työpäivää 10.–15.12.2026. Hinta syntyy keskustelun pituudesta, ei koodin määrästä.", {
   x: 0.7,
   y: 6.5,
   w: 11.9,
