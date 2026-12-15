@@ -7,6 +7,7 @@ import com.example.dota2esportstracker.data.db.FavoritePlayerDao
 import com.example.dota2esportstracker.data.db.FavoritePlayerEntity
 import com.example.dota2esportstracker.data.db.FavoriteTeamDao
 import com.example.dota2esportstracker.data.db.FavoriteTeamEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -50,6 +51,20 @@ data class ProPlayer(
 
 /** Half a year without a professional game. */
 const val INACTIVE_AFTER_SECONDS = 180L * 24 * 60 * 60
+
+/**
+ * A player OpenDota counts as a current member of one team.
+ *
+ * [gamesPlayed] is how many games the player has played *for that team*, and
+ * it is the most useful thing the membership endpoint gives: it tells a
+ * regular apart from a coach who has stood in a handful of times. It is null
+ * when the number could not be fetched and the app fell back to the players'
+ * own records.
+ */
+data class TeamMember(
+    val player: ProPlayer,
+    val gamesPlayed: Int?,
+)
 
 /** How many search results are shown at most, so the list stays quick. */
 private const val MAX_SEARCH_RESULTS = 40
@@ -133,26 +148,52 @@ class FavoritesRepository(
     }
 
     /**
-     * The players OpenDota lists under [teamId], the ones who still play
-     * first.
+     * The current members of [teamId], the most established first.
      *
-     * This is not a roster and the app does not pretend otherwise. A Dota team
-     * fields five players, but this list regularly has three or eight: players
-     * who left years ago keep the team on their record, and a coach can be
-     * listed among the players. Ordering by who played most recently puts the
-     * believable names at the top, and each row carries the date it is judged
-     * by, so the user can see for themselves which entries are history.
+     * `/teams/{id}/players` is the one place OpenDota states membership
+     * instead of leaving it to be inferred from each player's own record, so
+     * this list is far closer to the truth than filtering `/proPlayers` by
+     * team id. It is still not a line-up: the response has no position or
+     * role, it includes coaches who have stood in, and a player borrowed from
+     * another team is missing from it because the loan is not membership.
      *
-     * It reuses the already cached player list instead of asking for a roster
-     * endpoint, so opening a team costs no extra request.
+     * [TeamMember.gamesPlayed] is what separates the five who play from the
+     * rest, which is why the list is ordered by it: on Team Liquid the
+     * regulars have hundreds of games and the coach has seven.
      */
-    suspend fun playersForTeam(teamId: Long): List<ProPlayer> =
-        allPlayers()
-            .filter { it.teamId == teamId }
-            .sortedWith(
-                compareByDescending<ProPlayer> { it.lastProMatchEpochSeconds ?: 0 }
-                    .thenBy { it.name.lowercase() }
-            )
+    suspend fun teamMembers(teamId: Long): List<TeamMember> {
+        val knownPlayers = allPlayers().associateBy { it.accountId }
+
+        val members = try {
+            api.getTeamPlayers(teamId).filter { it.isCurrentTeamMember == true }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // The membership endpoint is the better answer, not the only one.
+            // Falling back to each player's own record keeps the screen
+            // working when that request fails.
+            return knownPlayers.values
+                .filter { it.teamId == teamId }
+                .sortedByDescending { it.lastProMatchEpochSeconds ?: 0 }
+                .map { TeamMember(player = it, gamesPlayed = null) }
+        }
+
+        return members
+            .mapNotNull { member ->
+                // The player's own record is preferred, because it is the one
+                // the team change notification compares against later. Using
+                // the team being browsed instead would make a borrowed player
+                // look like a transfer the moment the worker next runs.
+                val player = knownPlayers[member.accountId]
+                    ?: ProPlayer(
+                        accountId = member.accountId,
+                        name = member.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,
+                        teamId = teamId,
+                    )
+                TeamMember(player = player, gamesPlayed = member.gamesPlayed)
+            }
+            .sortedByDescending { it.gamesPlayed ?: 0 }
+    }
 
     suspend fun addFavoriteTeam(team: Team) {
         teamDao.insert(

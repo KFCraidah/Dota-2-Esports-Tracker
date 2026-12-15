@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.dota2esportstracker.data.repository.FavoritesRepository
 import com.example.dota2esportstracker.data.repository.ProPlayer
+import com.example.dota2esportstracker.data.repository.TeamMember
 import com.example.dota2esportstracker.util.toUserMessageRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,12 +22,12 @@ sealed interface TeamRosterUiState {
 
     data object Loading : TeamRosterUiState
 
-    /** OpenDota knows the team but lists no current players for it. */
+    /** OpenDota knows the team but lists no current members for it. */
     data object Empty : TeamRosterUiState
 
     data class Error(@param:StringRes val messageRes: Int) : TeamRosterUiState
 
-    data class Success(val players: List<ProPlayer>) : TeamRosterUiState
+    data class Success(val members: List<TeamMember>) : TeamRosterUiState
 }
 
 /**
@@ -57,11 +58,11 @@ class TeamRosterViewModel(
         viewModelScope.launch {
             _uiState.value = TeamRosterUiState.Loading
             _uiState.value = try {
-                val players = repository.playersForTeam(teamId)
-                if (players.isEmpty()) {
+                val members = repository.teamMembers(teamId)
+                if (members.isEmpty()) {
                     TeamRosterUiState.Empty
                 } else {
-                    TeamRosterUiState.Success(players)
+                    TeamRosterUiState.Success(members)
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation

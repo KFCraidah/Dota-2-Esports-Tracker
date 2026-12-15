@@ -138,24 +138,67 @@ Things that do *not* fix it:
   it is no more consistent: Team Liquid shows four locked players while five
   played their most recent match. `locked_until` was empty for every player.
 
-What the app does instead is refuse to state what it cannot know:
+### The membership endpoint helps, but does not solve it
+
+`/teams/{team_id}/players` is the one place OpenDota states membership rather
+than leaving it to be inferred, and the team screen now uses it. For Team
+Liquid it returns 67 people with five marked `is_current_team_member`, which
+is the right number. It also carries `games_played` *for that team*:
+
+| | games for Team Liquid | current member |
+| --- | --- | --- |
+| m1CKe | 1809 | yes |
+| Boxi | 1780 | yes |
+| tOfu | 408 | yes |
+| Malr1ne | 77 | yes |
+| Jabbz | **7** | yes |
+
+Jabbz is one of the team's coaches. Nothing in the response says so — there
+is no role or position field anywhere in it — but seven games against 1809
+says it clearly enough, which is why the app shows the number and sorts by
+it.
+
+Two limits remain. The list cannot name the five who actually play, and a
+borrowed player is missing from it: Wisper played for Liquid on 13.12.2026
+but OpenDota has him as an LGD Gaming player, which is correct — a stand-in
+is not a member.
+
+### Position data does not exist in a usable form
+
+`fantasy_role` on `/proPlayers` is the only role-like field, and it does not
+survive contact with known players:
+
+| player | real position | `fantasy_role` |
+| --- | --- | --- |
+| Yatoro | 1 | 1 |
+| Larl | 2 | 4 |
+| Collapse | 3 | 1 |
+| Boxi | 4 | 2 |
+| Miposhka | 5 | 2 |
+| Malr1ne | 2 | 0 |
+
+Two mid players get 4 and 0. The app therefore shows no position at all.
+
+### What the app does instead
+
+It refuses to state what it cannot know:
 
 * Every player row carries `last_match_time` when it is older than six
   months, so "Evil Geniuses" reads as "Evil Geniuses · last pro match
   26.8.2021". The user sees the evidence rather than a bare claim.
-* A team's player list is sorted by who played most recently, so the
-  believable names come first, and it is called a list of players rather than
-  a roster.
+* A team's player list comes from the membership endpoint, is sorted by games
+  played for that team, and shows that number on every row. It is called a
+  list of players rather than a roster, and no position is claimed.
 * Player search puts players who still play above namesakes who stopped years
   ago.
 * The team change notification ignores players with no professional match in
   six months. On a dormant account a changed team id is the database being
   corrected, not a transfer, and announcing it would be announcing old news.
 
-The accurate source for who plays for a team is the match data itself: the
-five accounts that actually played the team's last game. The app does not do
-this because it would cost one `/matches/{id}` request per team, and the
-answer would still include stand-ins.
+The only fully accurate source for who plays for a team is the match data
+itself: the five accounts that played the team's last game. The app does not
+do this because it would cost one `/matches/{id}` request per team, and that
+answer has the opposite flaw — it counts stand-ins as members.
 
 ## 5. Rate limits
 

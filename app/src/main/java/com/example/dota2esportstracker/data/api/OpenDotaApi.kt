@@ -28,6 +28,14 @@ interface OpenDotaApi {
     suspend fun getTeams(): List<TeamDto>
 
     /**
+     * Everyone who has played for one team, with a flag for the current
+     * members. This is the only place OpenDota states membership rather than
+     * leaving it to be guessed from a player's own record.
+     */
+    @GET("teams/{teamId}/players")
+    suspend fun getTeamPlayers(@Path("teamId") teamId: Long): List<TeamPlayerDto>
+
+    /**
      * Every known professional player, about 5800 of them. This is a large and
      * slow response, so it must be fetched once and cached.
      */

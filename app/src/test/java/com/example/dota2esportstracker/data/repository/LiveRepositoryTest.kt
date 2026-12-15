@@ -7,6 +7,7 @@ import com.example.dota2esportstracker.data.api.OpenDotaApi
 import com.example.dota2esportstracker.data.api.ProMatchDto
 import com.example.dota2esportstracker.data.api.ProPlayerDto
 import com.example.dota2esportstracker.data.api.TeamDto
+import com.example.dota2esportstracker.data.api.TeamPlayerDto
 import com.example.dota2esportstracker.data.api.openDotaJson
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
@@ -96,6 +97,7 @@ class LiveRepositoryTest {
         override suspend fun getMatch(matchId: Long): MatchDetailDto = unused()
         override suspend fun getHeroes(): List<HeroDto> = unused()
         override suspend fun getTeams(): List<TeamDto> = unused()
+        override suspend fun getTeamPlayers(teamId: Long): List<TeamPlayerDto> = unused()
         override suspend fun getProPlayers(): List<ProPlayerDto> = unused()
 
         private fun unused(): Nothing = throw UnsupportedOperationException()

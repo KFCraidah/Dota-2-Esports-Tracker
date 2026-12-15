@@ -16,7 +16,7 @@ of our own.
 | **Pro matches** | Recent professional matches from `/proMatches`, grouped into series (Bo1/Bo3/Bo5) so both games of a series appear together. |
 | **Match detail** | One match from `/matches/{id}`: both line-ups, heroes, K/D/A, GPM/XPM and net worth. |
 | **Live** | Currently running pro games from `/live`, with score, net worth lead and a **Watch** button that opens the tournament's stream. Refreshes every 30 s while the screen is open. |
-| **Favourites** | Pick favourite teams and players. Stored locally in Room; they drive the notifications. |
+| **Favourites** | Pick favourite teams and players. Opening a team lists its current members with the games each has played for it. Stored locally in Room; favourites drive the notifications. |
 | **Settings** | One switch that turns all notifications on and off, plus a shortcut to Android's own notification settings if the system has blocked them. |
 
 ### Look
@@ -122,6 +122,8 @@ version:
 * `/live` keeps finished games on its list with the clock frozen. The app
   drops any game that has already reached `/proMatches`, but a game that has
   only just ended can linger for a moment.
-* The team on a player's record is often out of date, and a team's player
-  list is rarely the five players who actually play for it. The app shows
-  when a player last played instead of pretending the team name is current.
+* The team on a player's record is often out of date. The app shows when a
+  player last played instead of pretending the team name is current.
+* OpenDota has no position or role data worth showing, and its team lists
+  include coaches. The team screen shows games played for the team instead,
+  which is what separates a regular from a stand-in.

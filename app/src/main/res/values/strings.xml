@@ -63,6 +63,8 @@
     <!-- %1$s is a date: "Last pro match 26.8.2021" -->
     <string name="roster_last_played">Last pro match %1$s</string>
     <string name="roster_never_played">No pro matches on record</string>
+    <!-- %1$d games for this team, %2$s the text above: "7 games · last pro match 15.12.2026" -->
+    <string name="roster_games_and_last_played">%1$d games for this team · %2$s</string>
 
     <!-- Live matches -->
     <string name="live_title">Live now</string>

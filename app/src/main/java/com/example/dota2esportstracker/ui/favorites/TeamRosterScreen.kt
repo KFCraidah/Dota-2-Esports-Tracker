@@ -30,6 +30,7 @@ import com.example.dota2esportstracker.data.repository.ProPlayer
 import com.example.dota2esportstracker.ui.components.CenteredBox
 import com.example.dota2esportstracker.ui.components.FavoriteListRow
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
+import com.example.dota2esportstracker.data.repository.TeamMember
 import com.example.dota2esportstracker.util.formatDate
 
 /** The current players of one team, each savable as a favourite player. */
@@ -131,15 +132,16 @@ fun TeamRosterScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(items = uiState.players, key = { it.accountId }) { player ->
+                items(items = uiState.members, key = { it.player.accountId }) { member ->
                     FavoriteListRow(
-                        title = player.name,
-                        // Every row says when that player last played, which
-                        // is the only way to tell the current five from the
-                        // leftovers OpenDota never removed.
-                        subtitle = lastPlayedText(player),
-                        isFavorite = favoritePlayerIds.contains(player.accountId),
-                        onToggle = { onTogglePlayer(player) },
+                        title = member.player.name,
+                        // The numbers are the whole point of this screen:
+                        // OpenDota names the members but not their roles, so
+                        // games played and the last match date are what tell
+                        // a regular from a coach or a retired account.
+                        subtitle = memberSubtitle(member),
+                        isFavorite = favoritePlayerIds.contains(member.player.accountId),
+                        onToggle = { onTogglePlayer(member.player) },
                     )
                 }
             }
@@ -148,30 +150,31 @@ fun TeamRosterScreen(
 }
 
 /**
- * When this player last played a professional match.
+ * How much this person looks like one of the five who actually play.
  *
- * OpenDota lists whoever it once associated with the team, so this list is
- * regularly three names or eight rather than the five a Dota team fields, and
- * a coach can appear among the players. The app cannot correct that, but the
- * date makes it readable: the current line-up played days ago, the leftovers
- * years ago.
+ * OpenDota states who the members are but never what they do, so the app does
+ * not guess a position. It shows the two facts it has instead: how many games
+ * the player has played for this team, and when they last played at all. A
+ * coach stands out as a handful of games, a retired account as an old date.
  */
 @Composable
-private fun lastPlayedText(player: ProPlayer): String {
-    val lastMatch = player.lastProMatchEpochSeconds
-        ?: return stringResource(R.string.roster_never_played)
-    return stringResource(R.string.roster_last_played, formatDate(lastMatch))
+private fun memberSubtitle(member: TeamMember): String {
+    val lastPlayed = member.player.lastProMatchEpochSeconds
+        ?.let { stringResource(R.string.roster_last_played, formatDate(it)) }
+        ?: stringResource(R.string.roster_never_played)
+    val games = member.gamesPlayed ?: return lastPlayed
+    return stringResource(R.string.roster_games_and_last_played, games, lastPlayed)
 }
 
-/** Four players from the same recent game, and one who left years ago. */
+/** Four regulars from the same recent game, and the coach who stood in once. */
 private val previewRecentMatch = System.currentTimeMillis() / 1000 - 2 * 24 * 60 * 60
 
 private val previewRoster = listOf(
-    ProPlayer(1, "Collapse", 7119388, "Team Spirit", previewRecentMatch),
-    ProPlayer(2, "Larl", 7119388, "Team Spirit", previewRecentMatch),
-    ProPlayer(3, "Miposhka", 7119388, "Team Spirit", previewRecentMatch),
-    ProPlayer(4, "Yatoro", 7119388, "Team Spirit", previewRecentMatch),
-    ProPlayer(5, "Mira", 7119388, "Team Spirit", 1_690_000_000),
+    TeamMember(ProPlayer(1, "Collapse", 7119388, "Team Spirit", previewRecentMatch), 1402),
+    TeamMember(ProPlayer(2, "Larl", 7119388, "Team Spirit", previewRecentMatch), 1188),
+    TeamMember(ProPlayer(3, "Miposhka", 7119388, "Team Spirit", previewRecentMatch), 1515),
+    TeamMember(ProPlayer(4, "Yatoro", 7119388, "Team Spirit", previewRecentMatch), 1498),
+    TeamMember(ProPlayer(5, "Silent", 7119388, "Team Spirit", 1_690_000_000), 4),
 )
 
 @Preview(showBackground = true)
