@@ -268,6 +268,13 @@ transfer.
   channel purely from the league name, with the league-id map empty.
 * Live auto-refresh: `/live` requests exactly 30 seconds apart while the screen
   was open, and none at all after switching tabs.
+* Stale live games: the two "simultaneous" games between the same two teams
+  disappeared from the Live screen once the `/proMatches` cross-check was in.
+* Database migration to version 4: installed over an existing database,
+  favourites survived and the app did not crash.
+* Unregistered teams: eight screens of scrolling through the match list with
+  no "Unknown team" row anywhere, confirmed by reading the view hierarchy and
+  not only by looking.
 
 Two things could not be seen in the running app, because no suitable real event
 occurred during development: the **team-change notification** and the

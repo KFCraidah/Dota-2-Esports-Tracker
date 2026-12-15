@@ -16,7 +16,7 @@ of our own.
 | **Pro matches** | Recent professional matches from `/proMatches`, grouped into series (Bo1/Bo3/Bo5) so both games of a series appear together. |
 | **Match detail** | One match from `/matches/{id}`: both line-ups, heroes, K/D/A, GPM/XPM and net worth. |
 | **Live** | Currently running pro games from `/live`, with score, net worth lead and a **Watch** button that opens the tournament's stream. Refreshes every 30 s while the screen is open. |
-| **Favourites** | Pick favourite teams and players. Opening a team lists its current members with the games each has played for it. Stored locally in Room; favourites drive the notifications. |
+| **Favourites** | Pick favourite teams and players. Opening a team lists the players OpenDota has on it, with the games each has played for it and when they last played. Stored locally in Room; favourites drive the notifications. |
 | **Settings** | One switch that turns all notifications on and off, plus a shortcut to Android's own notification settings if the system has blocked them. |
 
 ### Look
@@ -104,8 +104,9 @@ Unit tests cover the parts where a mistake is easy to make and hard to see:
 * the "is this a new event?" logic for both notification types
 * stream link lookup
 
-Run them with `gradlew.bat testDebugUnitTest`. There are no UI tests; the
-screens are checked with Compose previews and by hand on the emulator.
+Run them with `gradlew.bat testDebugUnitTest`: 94 tests, all passing. There
+are no UI tests; the screens are checked with Compose previews and by hand on
+the emulator.
 
 ## Known limitations
 
@@ -127,3 +128,6 @@ version:
 * OpenDota has no position or role data worth showing, and its team lists
   include coaches. The team screen shows games played for the team instead,
   which is what separates a regular from a stand-in.
+* Some tournament games have no registered team on either side. They would
+  read "Unknown team vs Unknown team", so the match and live lists leave them
+  out. One named side is enough to keep a game.

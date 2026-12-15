@@ -116,19 +116,24 @@ I am tracking token usage for the whole project (checked with `ccusage`) to find
 ## Plan
 
 Week 1 (foundation):
-- [ ] Project builds and runs; dependencies set up in the version catalog
-- [ ] Retrofit + DTOs for `/proMatches`, repository, match list screen
-- [ ] Match detail screen (`/matches/{id}`)
-- [ ] Room database and favorites (teams, players); favorites screen
-- [ ] Navigation between screens; loading/error/empty states
+- [x] Project builds and runs; dependencies set up in the version catalog
+- [x] Retrofit + DTOs for `/proMatches`, repository, match list screen
+- [x] Match detail screen (`/matches/{id}`)
+- [x] Room database and favorites (teams, players); favorites screen
+- [x] Navigation between screens; loading/error/empty states
 
 Week 2 (notifications and finish):
-- [ ] Live matches screen (`/live`)
-- [ ] WorkManager worker + notification channels + permission handling
-- [ ] "Match started" notification with stream link
-- [ ] "Team change" notification
-- [ ] Settings screen (notifications on/off)
-- [ ] Polish, bug fixes, README, report notes (limitations: 15 min polling, no schedule data, stream link goes to the tournament channel)
+- [x] Live matches screen (`/live`)
+- [x] WorkManager worker + notification channels + permission handling
+- [x] "Match started" notification with stream link
+- [x] "Team change" notification
+- [x] Settings screen (notifications on/off)
+- [x] Polish, bug fixes, README, report notes (limitations: 15 min polling, no schedule data, stream link goes to the tournament channel)
+
+Hero stats (item 6 of the MVP list) was left out: time went into data quality
+fixes instead, which mattered more for the app actually being trustworthy.
+
+All features are done. The remaining work is the course presentation.
 
 ## Definition of done for each step
 
