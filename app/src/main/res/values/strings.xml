@@ -58,8 +58,11 @@
     <string name="favorites_remove">Remove from favorites</string>
 
     <!-- Team roster -->
-    <string name="roster_subtitle">Current players</string>
-    <string name="roster_empty">OpenDota lists no current players for this team.</string>
+    <string name="roster_subtitle">Players OpenDota lists</string>
+    <string name="roster_empty">OpenDota lists no players for this team.</string>
+    <!-- %1$s is a date: "Last pro match 26.8.2021" -->
+    <string name="roster_last_played">Last pro match %1$s</string>
+    <string name="roster_never_played">No pro matches on record</string>
 
     <!-- Live matches -->
     <string name="live_title">Live now</string>

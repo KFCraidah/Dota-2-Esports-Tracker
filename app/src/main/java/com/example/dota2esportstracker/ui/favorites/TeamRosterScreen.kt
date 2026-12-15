@@ -30,6 +30,7 @@ import com.example.dota2esportstracker.data.repository.ProPlayer
 import com.example.dota2esportstracker.ui.components.CenteredBox
 import com.example.dota2esportstracker.ui.components.FavoriteListRow
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
+import com.example.dota2esportstracker.util.formatDate
 
 /** The current players of one team, each savable as a favourite player. */
 @Composable
@@ -133,7 +134,10 @@ fun TeamRosterScreen(
                 items(items = uiState.players, key = { it.accountId }) { player ->
                     FavoriteListRow(
                         title = player.name,
-                        subtitle = null,
+                        // Every row says when that player last played, which
+                        // is the only way to tell the current five from the
+                        // leftovers OpenDota never removed.
+                        subtitle = lastPlayedText(player),
                         isFavorite = favoritePlayerIds.contains(player.accountId),
                         onToggle = { onTogglePlayer(player) },
                     )
@@ -143,12 +147,31 @@ fun TeamRosterScreen(
     }
 }
 
+/**
+ * When this player last played a professional match.
+ *
+ * OpenDota lists whoever it once associated with the team, so this list is
+ * regularly three names or eight rather than the five a Dota team fields, and
+ * a coach can appear among the players. The app cannot correct that, but the
+ * date makes it readable: the current line-up played days ago, the leftovers
+ * years ago.
+ */
+@Composable
+private fun lastPlayedText(player: ProPlayer): String {
+    val lastMatch = player.lastProMatchEpochSeconds
+        ?: return stringResource(R.string.roster_never_played)
+    return stringResource(R.string.roster_last_played, formatDate(lastMatch))
+}
+
+/** Four players from the same recent game, and one who left years ago. */
+private val previewRecentMatch = System.currentTimeMillis() / 1000 - 2 * 24 * 60 * 60
+
 private val previewRoster = listOf(
-    ProPlayer(accountId = 1, name = "Collapse", teamId = 7119388, teamName = "Team Spirit"),
-    ProPlayer(accountId = 2, name = "Larl", teamId = 7119388, teamName = "Team Spirit"),
-    ProPlayer(accountId = 3, name = "Miposhka", teamId = 7119388, teamName = "Team Spirit"),
-    ProPlayer(accountId = 4, name = "Mira", teamId = 7119388, teamName = "Team Spirit"),
-    ProPlayer(accountId = 5, name = "Yatoro", teamId = 7119388, teamName = "Team Spirit"),
+    ProPlayer(1, "Collapse", 7119388, "Team Spirit", previewRecentMatch),
+    ProPlayer(2, "Larl", 7119388, "Team Spirit", previewRecentMatch),
+    ProPlayer(3, "Miposhka", 7119388, "Team Spirit", previewRecentMatch),
+    ProPlayer(4, "Yatoro", 7119388, "Team Spirit", previewRecentMatch),
+    ProPlayer(5, "Mira", 7119388, "Team Spirit", 1_690_000_000),
 )
 
 @Preview(showBackground = true)
