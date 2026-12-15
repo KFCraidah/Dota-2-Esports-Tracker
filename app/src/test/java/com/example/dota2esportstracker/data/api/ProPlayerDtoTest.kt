@@ -20,6 +20,7 @@ private const val PRO_PLAYERS_JSON = """
     "team_id": 7119388,
     "team_name": "Team Spirit",
     "team_tag": "TSpirit",
+    "last_match_time": "2026-12-14T20:09:40.000Z",
     "steamid": "76561198281846390",
     "avatar": "https://avatars.steamstatic.com/example.jpg"
   },
@@ -65,6 +66,14 @@ class ProPlayerDtoTest {
         assertNull(player.teamId)
         assertNull(player.teamName)
         assertNull(player.teamTag)
+    }
+
+    @Test
+    fun `reads when the player last played, and copes without it`() {
+        // This is what tells a current team apart from a team the player left
+        // years ago, so it has to survive being missing.
+        assertEquals("2026-12-14T20:09:40.000Z", parse().first().lastMatchTime)
+        assertNull(parse()[1].lastMatchTime)
     }
 
     @Test

@@ -110,6 +110,53 @@ an error. The filter also protects the notifications, which read the same
 list: without it the app could announce that a favourite team "is playing" a
 match that finished an hour earlier.
 
+## 4c. `/proPlayers` is not a roster
+
+The `team_id` on a player record is whatever team OpenDota last associated
+that account with. It is not maintained, and it shows:
+
+Measured from the full `/proPlayers` response (15.12.2026, 5814 players):
+
+| | |
+| --- | --- |
+| players with a `team_id` | 4473 |
+| of those, no professional match in 180 days | 1165 |
+| teams whose listed membership is exactly five players | 130 |
+| teams listed with one player | 1635 |
+| teams listed with six or more | 40 |
+
+A Dota team fields five players and one to three coaches, so a membership of
+one or of eight is simply wrong. The causes are visible in the data: players
+keep a team on their record for years after leaving, coaches are listed among
+the players, and disbanded organisations never get cleaned up.
+
+Things that do *not* fix it:
+
+* Filtering to players who have played recently. It changes the shape of the
+  error but not its size: only 41 teams then have exactly five members.
+* The `is_locked` flag (Valve's roster lock). Only 373 players carry it, and
+  it is no more consistent: Team Liquid shows four locked players while five
+  played their most recent match. `locked_until` was empty for every player.
+
+What the app does instead is refuse to state what it cannot know:
+
+* Every player row carries `last_match_time` when it is older than six
+  months, so "Evil Geniuses" reads as "Evil Geniuses · last pro match
+  26.8.2021". The user sees the evidence rather than a bare claim.
+* A team's player list is sorted by who played most recently, so the
+  believable names come first, and it is called a list of players rather than
+  a roster.
+* Player search puts players who still play above namesakes who stopped years
+  ago.
+* The team change notification ignores players with no professional match in
+  six months. On a dormant account a changed team id is the database being
+  corrected, not a transfer, and announcing it would be announcing old news.
+
+The accurate source for who plays for a team is the match data itself: the
+five accounts that actually played the team's last game. The app does not do
+this because it would cost one `/matches/{id}` request per team, and the
+answer would still include stand-ins.
+
 ## 5. Rate limits
 
 OpenDota's free tier allows roughly 60 requests per minute and 3000 per day

@@ -9,6 +9,8 @@ import com.example.dota2esportstracker.data.db.FavoriteTeamDao
 import com.example.dota2esportstracker.data.db.FavoriteTeamEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 /** A pro team as the app shows it. */
 data class Team(
@@ -18,13 +20,36 @@ data class Team(
     val logoUrl: String? = null,
 )
 
-/** A pro player as the app shows it, with the team they play for right now. */
+/**
+ * A pro player as the app shows it.
+ *
+ * [teamName] is what OpenDota associates with the account, which is not the
+ * same thing as a current roster: it is often the team the player was on when
+ * the record was last touched. [lastProMatchEpochSeconds] is how the app tells
+ * the two apart, since a player who has not played in a year is not a current
+ * member of anything.
+ */
 data class ProPlayer(
     val accountId: Long,
     val name: String,
     val teamId: Long? = null,
     val teamName: String? = null,
-)
+    val lastProMatchEpochSeconds: Long? = null,
+) {
+    /**
+     * Whether the team above can be believed, given a moment to compare to.
+     *
+     * A player with no professional game in half a year has either retired or
+     * moved on quietly, and either way the team on the record is history.
+     */
+    fun isActiveAt(nowEpochSeconds: Long): Boolean {
+        val lastMatch = lastProMatchEpochSeconds ?: return false
+        return nowEpochSeconds - lastMatch <= INACTIVE_AFTER_SECONDS
+    }
+}
+
+/** Half a year without a professional game. */
+const val INACTIVE_AFTER_SECONDS = 180L * 24 * 60 * 60
 
 /** How many search results are shown at most, so the list stays quick. */
 private const val MAX_SEARCH_RESULTS = 40
@@ -42,6 +67,8 @@ class FavoritesRepository(
     private val api: OpenDotaApi,
     private val teamDao: FavoriteTeamDao,
     private val playerDao: FavoritePlayerDao,
+    /** Replaceable so that tests do not depend on the real calendar. */
+    private val nowEpochSeconds: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
 
     /** Saved teams, in alphabetical order. Updates itself on every change. */
@@ -95,6 +122,10 @@ class FavoritesRepository(
             }
             .sortedWith(
                 compareByDescending<ProPlayer> { it.name.equals(trimmed, ignoreCase = true) }
+                    // Someone who still plays is far more likely to be the
+                    // player being looked for than a namesake who stopped in
+                    // 2021 but is still on the list.
+                    .thenByDescending { it.isActiveAt(nowEpochSeconds()) }
                     .thenByDescending { it.teamName != null }
                     .thenBy { it.name.lowercase() }
             )
@@ -102,16 +133,26 @@ class FavoritesRepository(
     }
 
     /**
-     * The players OpenDota currently lists as members of [teamId], in
-     * alphabetical order.
+     * The players OpenDota lists under [teamId], the ones who still play
+     * first.
      *
-     * This reuses the already cached player list instead of asking for a
-     * roster endpoint, so opening a team costs no extra request.
+     * This is not a roster and the app does not pretend otherwise. A Dota team
+     * fields five players, but this list regularly has three or eight: players
+     * who left years ago keep the team on their record, and a coach can be
+     * listed among the players. Ordering by who played most recently puts the
+     * believable names at the top, and each row carries the date it is judged
+     * by, so the user can see for themselves which entries are history.
+     *
+     * It reuses the already cached player list instead of asking for a roster
+     * endpoint, so opening a team costs no extra request.
      */
     suspend fun playersForTeam(teamId: Long): List<ProPlayer> =
         allPlayers()
             .filter { it.teamId == teamId }
-            .sortedBy { it.name.lowercase() }
+            .sortedWith(
+                compareByDescending<ProPlayer> { it.lastProMatchEpochSeconds ?: 0 }
+                    .thenBy { it.name.lowercase() }
+            )
 
     suspend fun addFavoriteTeam(team: Team) {
         teamDao.insert(
@@ -197,8 +238,22 @@ private fun ProPlayerDto.toProPlayerOrNull(): ProPlayer? {
         name = playerName,
         teamId = teamId,
         teamName = teamName?.takeIf { it.isNotBlank() },
+        lastProMatchEpochSeconds = lastMatchTime?.toEpochSecondsOrNull(),
     )
 }
+
+/**
+ * Reads OpenDota's ISO-8601 timestamps, for example `2026-12-14T20:09:40.000Z`.
+ *
+ * A value the app cannot read is treated as no value at all. Losing one
+ * player's date is better than failing the whole list over it.
+ */
+private fun String.toEpochSecondsOrNull(): Long? =
+    try {
+        Instant.parse(this).epochSecond
+    } catch (_: DateTimeParseException) {
+        null
+    }
 
 private fun FavoriteTeamEntity.toTeam() = Team(
     teamId = teamId,

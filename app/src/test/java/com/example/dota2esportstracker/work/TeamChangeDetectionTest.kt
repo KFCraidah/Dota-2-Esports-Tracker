@@ -11,14 +11,73 @@ import org.junit.Test
  */
 class TeamChangeDetectionTest {
 
+    /** A moment to measure "recently" against, so the tests do not drift. */
+    private val now = 1_797_000_000L
+    private val yesterday = now - 24 * 60 * 60
+    private val twoYearsAgo = now - 2 * 365 * 24 * 60 * 60
+
     private fun player(
         accountId: Long,
         name: String,
         teamId: Long?,
         teamName: String?,
-    ) = ProPlayer(accountId = accountId, name = name, teamId = teamId, teamName = teamName)
+        lastProMatch: Long? = yesterday,
+    ) = ProPlayer(
+        accountId = accountId,
+        name = name,
+        teamId = teamId,
+        teamName = teamName,
+        lastProMatchEpochSeconds = lastProMatch,
+    )
+
+    private fun eventsFor(
+        stored: List<ProPlayer>,
+        current: List<ProPlayer>,
+        alreadyNotifiedIds: Set<String> = emptySet(),
+    ) = newTeamChangeEvents(
+        favoritePlayers = stored,
+        currentPlayers = current,
+        alreadyNotifiedIds = alreadyNotifiedIds,
+        nowEpochSeconds = now,
+    )
 
     private val storedBoxi = player(100, "Boxi", 2163, "Team Liquid")
+
+    @Test
+    fun `a changed team on a player who stopped playing is not a transfer`() {
+        // OpenDota edits old records, and on an account whose last pro match
+        // was two years ago a new team id is the database catching up.
+        val events = eventsFor(
+            stored = listOf(storedBoxi),
+            current = listOf(
+                player(100, "Boxi", 7119388, "Team Spirit", lastProMatch = twoYearsAgo),
+            ),
+        )
+
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `a player with no pro matches on record is not a transfer either`() {
+        val events = eventsFor(
+            stored = listOf(storedBoxi),
+            current = listOf(player(100, "Boxi", 7119388, "Team Spirit", lastProMatch = null)),
+        )
+
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `a player who is still playing is reported normally`() {
+        val events = eventsFor(
+            stored = listOf(storedBoxi),
+            current = listOf(
+                player(100, "Boxi", 7119388, "Team Spirit", lastProMatch = yesterday),
+            ),
+        )
+
+        assertEquals(1, events.size)
+    }
 
     @Test
     fun `no event when the team is unchanged`() {

@@ -41,6 +41,7 @@ import com.example.dota2esportstracker.data.repository.Team
 import com.example.dota2esportstracker.ui.components.CenteredBox
 import com.example.dota2esportstracker.ui.components.FavoriteListRow
 import com.example.dota2esportstracker.ui.theme.Dota2EsportsTrackerTheme
+import com.example.dota2esportstracker.util.formatDate
 
 /** Favourite teams and players, with a search box for adding more. */
 @Composable
@@ -240,11 +241,33 @@ private fun PlayersContent(
     ) { player ->
         FavoriteListRow(
             title = player.name,
-            subtitle = player.teamName ?: stringResource(R.string.favorites_player_no_team),
+            subtitle = playerSubtitle(player),
             isFavorite = uiState.favoritePlayerIds.contains(player.accountId),
             onToggle = { onTogglePlayer(player) },
         )
     }
+}
+
+/**
+ * The team OpenDota puts a player in, and how much that is worth believing.
+ *
+ * OpenDota keeps the team on a player's record long after they leave it, so a
+ * team name on its own would quietly state something false. A player who has
+ * not played a professional match in half a year therefore gets the date
+ * instead of a plain team name, which is the fact the claim rests on.
+ */
+@Composable
+private fun playerSubtitle(player: ProPlayer): String {
+    val teamName = player.teamName ?: stringResource(R.string.favorites_player_no_team)
+    if (player.isActiveAt(System.currentTimeMillis() / 1000)) return teamName
+
+    val lastMatch = player.lastProMatchEpochSeconds
+        ?: return stringResource(R.string.favorites_player_never_played, teamName)
+    return stringResource(
+        R.string.favorites_player_last_played,
+        teamName,
+        formatDate(lastMatch),
+    )
 }
 
 /** Shown when the current tab has nothing to list. */
@@ -298,10 +321,33 @@ private val previewTeams = listOf(
     Team(teamId = 2163, name = "Team Liquid", tag = null),
 )
 
+/** A day old, so the preview shows a player who still plays. */
+private val previewRecentMatch = System.currentTimeMillis() / 1000 - 24 * 60 * 60
+
 private val previewPlayers = listOf(
-    ProPlayer(accountId = 321580662, name = "Yatoro", teamId = 7119388, teamName = "Team Spirit"),
-    ProPlayer(accountId = 1131792474, name = "Malr1ne", teamId = 9247354, teamName = "Team Falcons"),
-    ProPlayer(accountId = 86745912, name = "Cr1t-", teamId = null, teamName = null),
+    ProPlayer(
+        accountId = 321580662,
+        name = "Yatoro",
+        teamId = 7119388,
+        teamName = "Team Spirit",
+        lastProMatchEpochSeconds = previewRecentMatch,
+    ),
+    ProPlayer(
+        accountId = 1131792474,
+        name = "Malr1ne",
+        teamId = 9247354,
+        teamName = "Team Falcons",
+        lastProMatchEpochSeconds = previewRecentMatch,
+    ),
+    // OpenDota still has this account on a team it last played for in 2021.
+    // The date is what tells the user not to believe the team name.
+    ProPlayer(
+        accountId = 86745912,
+        name = "Cr1t-",
+        teamId = 39,
+        teamName = "Evil Geniuses",
+        lastProMatchEpochSeconds = 1_630_000_000,
+    ),
 )
 
 @Preview(showBackground = true)

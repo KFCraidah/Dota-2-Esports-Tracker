@@ -56,3 +56,18 @@ fun formatStartTime(
 ): String = Instant.ofEpochSecond(epochSeconds)
     .atZone(zoneId)
     .format(finnishDateTimeFormatter)
+
+/** Same style without the clock, for example "10.12.2026". */
+private val finnishDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("d.M.yyyy", Locale.ROOT)
+
+/**
+ * Formats a day, for dates where the hour carries no meaning, such as when a
+ * player last played a professional match.
+ */
+fun formatDate(
+    epochSeconds: Long,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+): String = Instant.ofEpochSecond(epochSeconds)
+    .atZone(zoneId)
+    .format(finnishDateFormatter)

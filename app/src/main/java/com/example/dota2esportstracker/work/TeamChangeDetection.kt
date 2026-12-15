@@ -32,6 +32,11 @@ fun teamChangeEventId(accountId: Long, newTeamId: Long?): String =
  *    anybody moving.
  *  - Leaving a team without joining another one counts as a change, because
  *    that is how a player becomes a free agent.
+ *  - A player who has not played a professional match in half a year is
+ *    skipped. OpenDota's player records are edited long after the fact, and
+ *    on an account that stopped playing years ago a changed team id is far
+ *    more likely to be the database catching up than a transfer that just
+ *    happened. Announcing those would mean announcing old news as news.
  *
  * One limitation worth knowing: the event id contains the new team, so a
  * player who returns to a team they left is only announced again once the old
@@ -41,6 +46,7 @@ fun newTeamChangeEvents(
     favoritePlayers: List<ProPlayer>,
     currentPlayers: List<ProPlayer>,
     alreadyNotifiedIds: Set<String>,
+    nowEpochSeconds: Long = System.currentTimeMillis() / 1000,
 ): List<TeamChangeEvent> {
     if (favoritePlayers.isEmpty()) return emptyList()
 
@@ -49,6 +55,7 @@ fun newTeamChangeEvents(
     return favoritePlayers.mapNotNull { favorite ->
         val current = currentByAccountId[favorite.accountId] ?: return@mapNotNull null
         if (current.teamId == favorite.teamId) return@mapNotNull null
+        if (!current.isActiveAt(nowEpochSeconds)) return@mapNotNull null
 
         val eventId = teamChangeEventId(favorite.accountId, current.teamId)
         if (alreadyNotifiedIds.contains(eventId)) return@mapNotNull null

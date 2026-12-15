@@ -122,3 +122,6 @@ version:
 * `/live` keeps finished games on its list with the clock frozen. The app
   drops any game that has already reached `/proMatches`, but a game that has
   only just ended can linger for a moment.
+* The team on a player's record is often out of date, and a team's player
+  list is rarely the five players who actually play for it. The app shows
+  when a player last played instead of pretending the team name is current.
