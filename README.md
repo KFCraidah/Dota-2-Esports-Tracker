@@ -108,6 +108,17 @@ Run them with `gradlew.bat testDebugUnitTest`: 94 tests, all passing. There
 are no UI tests; the screens are checked with Compose previews and by hand on
 the emulator.
 
+## Course presentation
+
+`docs/presentation/` holds the 20-minute course talk:
+
+* `Dota2EsportsTracker-esitys.pptx` – 15 slides in Finnish, with speaker notes
+* `demo-kasikirjoitus.md` – the demo runbook: preparation, step by step script,
+  fallbacks for a failing network, timing table and likely questions
+* `deck.js` – the pptxgenjs generator the deck is built from, so it can be
+  regenerated: `node deck.js` with `pptxgenjs` installed
+* `images/` – the screenshots used on the slides
+
 ## Known limitations
 
 See [docs/report-notes.md](docs/report-notes.md) for the full list. The short
