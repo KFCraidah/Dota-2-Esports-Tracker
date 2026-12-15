@@ -187,7 +187,11 @@ private fun TeamsContent(
     val teams = if (uiState.isSearchActive) uiState.teamResults else uiState.favoriteTeams
 
     if (teams.isEmpty()) {
-        EmptyMessage(uiState, emptyFavoritesRes = R.string.favorites_empty_teams)
+        EmptyMessage(
+            uiState = uiState,
+            noResultsRes = R.string.favorites_no_results_teams,
+            emptyFavoritesRes = R.string.favorites_empty_teams,
+        )
         return
     }
 
@@ -223,7 +227,11 @@ private fun PlayersContent(
     val players = if (uiState.isSearchActive) uiState.playerResults else uiState.favoritePlayers
 
     if (players.isEmpty()) {
-        EmptyMessage(uiState, emptyFavoritesRes = R.string.favorites_empty_players)
+        EmptyMessage(
+            uiState = uiState,
+            noResultsRes = R.string.favorites_no_results_players,
+            emptyFavoritesRes = R.string.favorites_empty_players,
+        )
         return
     }
 
@@ -255,14 +263,17 @@ private fun PlayersContent(
  * team name on its own would quietly state something false. A player who has
  * not played a professional match in half a year therefore gets the date
  * instead of a plain team name, which is the fact the claim rests on.
+ *
+ * A player whose date is not known yet — a favourite saved before the app
+ * started storing it — gets the plain team name. Not knowing when someone
+ * last played is not the same as knowing they never did.
  */
 @Composable
 private fun playerSubtitle(player: ProPlayer): String {
     val teamName = player.teamName ?: stringResource(R.string.favorites_player_no_team)
     if (player.isActiveAt(System.currentTimeMillis() / 1000)) return teamName
 
-    val lastMatch = player.lastProMatchEpochSeconds
-        ?: return stringResource(R.string.favorites_player_never_played, teamName)
+    val lastMatch = player.lastProMatchEpochSeconds ?: return teamName
     return stringResource(
         R.string.favorites_player_last_played,
         teamName,
@@ -270,13 +281,22 @@ private fun playerSubtitle(player: ProPlayer): String {
     )
 }
 
-/** Shown when the current tab has nothing to list. */
+/**
+ * Shown when the current tab has nothing to list.
+ *
+ * Both the "no results" and the "nothing saved" message have to name the tab
+ * they belong to, so each caller passes its own pair.
+ */
 @Composable
-private fun EmptyMessage(uiState: FavoritesUiState, emptyFavoritesRes: Int) {
+private fun EmptyMessage(
+    uiState: FavoritesUiState,
+    noResultsRes: Int,
+    emptyFavoritesRes: Int,
+) {
     CenteredBox(PaddingValues(0.dp)) {
         Text(
             text = if (uiState.isSearchActive) {
-                stringResource(R.string.favorites_no_results, uiState.query)
+                stringResource(noResultsRes, uiState.query)
             } else {
                 stringResource(emptyFavoritesRes)
             },

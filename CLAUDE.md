@@ -48,7 +48,7 @@ Out of scope: iOS, own server or push notification backend, scraping Liquipedia 
 
 Base URL: `https://api.opendota.com/api/`. Docs: https://docs.opendota.com/. No API key needed for basic use.
 
-Endpoints to use: `/proMatches`, `/matches/{match_id}`, `/live`, `/proPlayers`, `/teams`, `/heroes`, `/heroStats`.
+Endpoints to use: `/proMatches`, `/matches/{match_id}`, `/live`, `/proPlayers`, `/teams`, `/teams/{team_id}/players`, `/heroes`, `/heroStats`.
 
 Rules and limitations:
 - Check field names against the real JSON response before writing data classes. Do not guess fields. Make fields nullable or give defaults when the API can omit them, and use `ignoreUnknownKeys = true`.

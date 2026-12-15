@@ -43,6 +43,11 @@ class TeamChangeWorker(
             return Result.retry()
         }
 
+        // The saved rows carry their own dates, so this run is also the one
+        // chance to keep them from going stale. It is unrelated to the
+        // notification and happens whether or not anything is announced.
+        favoritesRepository.refreshFavoritePlayerDates(currentPlayers)
+
         val notifiedEventDao = container.notifiedEventDao
         val alreadyNotified = notifiedEventDao.allIds().toSet()
         val events = newTeamChangeEvents(favoritePlayers, currentPlayers, alreadyNotified)

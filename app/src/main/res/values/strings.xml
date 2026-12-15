@@ -53,7 +53,8 @@
     <string name="favorites_loading_players">Loading the player list. This takes a moment the first time.</string>
     <string name="favorites_empty_teams">No favorite teams yet. Search for a team above and tap the heart.</string>
     <string name="favorites_empty_players">No favorite players yet. Search for a player above and tap the heart.</string>
-    <string name="favorites_no_results">No teams match “%1$s”.</string>
+    <string name="favorites_no_results_teams">No teams match “%1$s”.</string>
+    <string name="favorites_no_results_players">No players match “%1$s”.</string>
     <string name="favorites_add">Add to favorites</string>
     <string name="favorites_remove">Remove from favorites</string>
 
@@ -62,7 +63,8 @@
     <string name="roster_empty">OpenDota lists no players for this team.</string>
     <!-- %1$s is a date: "Last pro match 26.8.2021" -->
     <string name="roster_last_played">Last pro match %1$s</string>
-    <string name="roster_never_played">No pro matches on record</string>
+    <string name="roster_games">%1$d games for this team</string>
+    <string name="roster_unknown_history">No match history available</string>
     <!-- %1$d games for this team, %2$s the text above: "7 games · last pro match 15.12.2026" -->
     <string name="roster_games_and_last_played">%1$d games for this team · %2$s</string>
 

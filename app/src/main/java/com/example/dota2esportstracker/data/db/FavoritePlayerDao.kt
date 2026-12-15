@@ -31,4 +31,14 @@ interface FavoritePlayerDao {
             "WHERE accountId = :accountId"
     )
     suspend fun updateTeam(accountId: Long, teamId: Long?, teamName: String?)
+
+    /**
+     * Keeps the saved date in step with OpenDota, so that the favourites list
+     * does not slowly drift into claiming a player stopped playing.
+     */
+    @Query(
+        "UPDATE favorite_players SET lastProMatchEpochSeconds = :lastProMatch " +
+            "WHERE accountId = :accountId"
+    )
+    suspend fun updateLastProMatch(accountId: Long, lastProMatch: Long?)
 }

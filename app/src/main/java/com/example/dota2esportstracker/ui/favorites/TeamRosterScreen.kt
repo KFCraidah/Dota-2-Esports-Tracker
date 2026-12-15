@@ -159,11 +159,18 @@ fun TeamRosterScreen(
  */
 @Composable
 private fun memberSubtitle(member: TeamMember): String {
+    // An unknown date is left out rather than written as "never played": the
+    // account simply is not in the player list the date comes from.
     val lastPlayed = member.player.lastProMatchEpochSeconds
         ?.let { stringResource(R.string.roster_last_played, formatDate(it)) }
-        ?: stringResource(R.string.roster_never_played)
-    val games = member.gamesPlayed ?: return lastPlayed
-    return stringResource(R.string.roster_games_and_last_played, games, lastPlayed)
+    val games = member.gamesPlayed
+
+    return when {
+        games != null && lastPlayed != null ->
+            stringResource(R.string.roster_games_and_last_played, games, lastPlayed)
+        games != null -> stringResource(R.string.roster_games, games)
+        else -> lastPlayed ?: stringResource(R.string.roster_unknown_history)
+    }
 }
 
 /** Four regulars from the same recent game, and the coach who stood in once. */

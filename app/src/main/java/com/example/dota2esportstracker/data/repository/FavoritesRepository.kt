@@ -9,6 +9,7 @@ import com.example.dota2esportstracker.data.db.FavoriteTeamDao
 import com.example.dota2esportstracker.data.db.FavoriteTeamEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -219,6 +220,7 @@ class FavoritesRepository(
                 name = player.name,
                 lastKnownTeamId = player.teamId,
                 lastKnownTeamName = player.teamName,
+                lastProMatchEpochSeconds = player.lastProMatchEpochSeconds,
             )
         )
     }
@@ -233,6 +235,26 @@ class FavoritesRepository(
      */
     suspend fun updateLastKnownTeam(accountId: Long, teamId: Long?, teamName: String?) =
         playerDao.updateTeam(accountId, teamId, teamName)
+
+    /**
+     * Copies the dates from a fresh player list onto the saved favourites.
+     *
+     * The favourites list is read straight from the database so the screen
+     * opens without downloading 5800 players first. That means the row has to
+     * carry the date itself, and this is what keeps it current.
+     */
+    suspend fun refreshFavoritePlayerDates(currentPlayers: List<ProPlayer>) {
+        val byAccountId = currentPlayers.associateBy { it.accountId }
+        favoritePlayers.first().forEach { favorite ->
+            val current = byAccountId[favorite.accountId] ?: return@forEach
+            if (current.lastProMatchEpochSeconds != favorite.lastProMatchEpochSeconds) {
+                playerDao.updateLastProMatch(
+                    accountId = favorite.accountId,
+                    lastProMatch = current.lastProMatchEpochSeconds,
+                )
+            }
+        }
+    }
 
     /**
      * Downloads the pro player list again and replaces what is cached.
@@ -308,4 +330,5 @@ private fun FavoritePlayerEntity.toProPlayer() = ProPlayer(
     name = name,
     teamId = lastKnownTeamId,
     teamName = lastKnownTeamName,
+    lastProMatchEpochSeconds = lastProMatchEpochSeconds,
 )

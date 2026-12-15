@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FavoritePlayerEntity::class,
         NotifiedEventEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -67,13 +67,31 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 4 remembers when a favourite player last played a
+         * professional match.
+         *
+         * Without it a saved player had no date to show, and the screen said
+         * "no pro matches on record" about players who play every week. The
+         * column is nullable so that rows saved before this version keep
+         * working until the next refresh fills them in.
+         */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `favorite_players` " +
+                        "ADD COLUMN `lastProMatchEpochSeconds` INTEGER"
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 DATABASE_NAME,
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
