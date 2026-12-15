@@ -2,7 +2,9 @@ package com.example.dota2esportstracker.data.repository
 
 import com.example.dota2esportstracker.data.api.ProMatchDto
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SeriesGroupingTest {
@@ -180,6 +182,24 @@ class SeriesGroupingTest {
 
         assertEquals(SeriesFormat.UNKNOWN, series.format)
         assertNull(series.winner)
+    }
+
+    @Test
+    fun `reports whether a series has a team worth naming`() {
+        val named = listOf(
+            game(1, 100, null, null, 2, "Liquid", radiantWin = true),
+        ).groupIntoSeries().single()
+        val blank = listOf(
+            game(2, 200, null, "", null, "   ", radiantWin = true),
+        ).groupIntoSeries().single()
+        val anonymous = listOf(
+            game(3, 300, null, null, null, null, radiantWin = true),
+        ).groupIntoSeries().single()
+
+        // One named side is enough, because the other one is its opponent.
+        assertTrue(named.hasNamedTeam)
+        assertFalse(blank.hasNamedTeam)
+        assertFalse(anonymous.hasNamedTeam)
     }
 
     @Test

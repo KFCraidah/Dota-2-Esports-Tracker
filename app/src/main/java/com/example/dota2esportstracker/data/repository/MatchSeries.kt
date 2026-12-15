@@ -57,6 +57,17 @@ data class MatchSeries(
     val totalDurationSeconds: Int get() = games.sumOf { it.durationSeconds }
 
     /**
+     * True when at least one side is a registered team.
+     *
+     * OpenDota returns tournament games whose teams it does not know, and the
+     * list can only render those as "Unknown team vs Unknown team": no team,
+     * no winner worth trusting, nothing to tap through to. Such a row tells
+     * the user nothing, so the list leaves it out.
+     */
+    val hasNamedTeam: Boolean
+        get() = !teamA.name.isNullOrBlank() || !teamB.name.isNullOrBlank()
+
+    /**
      * The team that has already won enough games, or null when the series is
      * still being played, or when its earlier games fall outside the window of
      * games OpenDota returned. In both cases claiming a winner would be wrong.

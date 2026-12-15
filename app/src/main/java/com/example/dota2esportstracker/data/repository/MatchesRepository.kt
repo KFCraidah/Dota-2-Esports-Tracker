@@ -42,9 +42,16 @@ class MatchesRepository(
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
 
-    /** Throws on network or HTTP failures; the caller maps that to UI state. */
+    /**
+     * Throws on network or HTTP failures; the caller maps that to UI state.
+     *
+     * Series in which neither side is a registered team are dropped, see
+     * [MatchSeries.hasNamedTeam].
+     */
     suspend fun getProMatchSeries(): List<MatchSeries> =
-        api.getProMatches().groupIntoSeries()
+        api.getProMatches()
+            .groupIntoSeries()
+            .filter { it.hasNamedTeam }
 
     /**
      * The recent pro matches, fetched at most once every five minutes.

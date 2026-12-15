@@ -34,14 +34,18 @@ data class LiveMatch(
 }
 
 /**
- * Keeps only the tournament games and puts the most watched first.
+ * Keeps only the tournament games whose teams can be named, and puts the most
+ * watched first.
  *
- * Public games make up the bulk of the `/live` response, so without this filter
- * the screen would be full of anonymous high MMR pubs.
+ * Public games make up the bulk of the `/live` response, so without the league
+ * filter the screen would be full of anonymous high MMR pubs. A tournament
+ * game with no registered team on either side is dropped for the same reason:
+ * "Unknown team vs Unknown team" is a row the user cannot use.
  */
 fun List<LiveMatchDto>.toLiveProMatches(): List<LiveMatch> =
     filter { it.leagueId != 0L }
         .mapNotNull { it.toLiveMatchOrNull() }
+        .filter { it.radiantName != null || it.direName != null }
         .sortedByDescending { it.spectators }
 
 private fun LiveMatchDto.toLiveMatchOrNull(): LiveMatch? {

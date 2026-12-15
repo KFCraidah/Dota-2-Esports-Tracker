@@ -117,7 +117,8 @@ class LiveMatchesTest {
     fun `treats a zero team id as no team`() {
         val dto = openDotaJson.decodeFromString(
             ListSerializer(LiveMatchDto.serializer()),
-            """[{"match_id":"1","league_id":5,"team_id_radiant":0,"team_id_dire":0}]""",
+            """[{"match_id":"1","league_id":5,"team_id_radiant":0,"team_id_dire":0,
+                "team_name_dire":"Navi"}]""",
         )
 
         val match = dto.toLiveProMatches().single()
@@ -126,5 +127,21 @@ class LiveMatchesTest {
         assertNull(match.direTeamId)
         assertNull(match.radiantName)
         assertNull(match.leadingTeamName)
+    }
+
+    @Test
+    fun `drops a tournament game whose teams are both unnamed`() {
+        val dto = openDotaJson.decodeFromString(
+            ListSerializer(LiveMatchDto.serializer()),
+            """[{"match_id":"1","league_id":5,"team_name_radiant":"","team_name_dire":""},
+                {"match_id":"2","league_id":5,"team_name_radiant":"Navi"}]""",
+        )
+
+        // Showing "Unknown team vs Unknown team" would tell the user nothing,
+        // but one named side is enough: the other is its opponent.
+        val live = dto.toLiveProMatches()
+
+        assertEquals(1, live.size)
+        assertEquals(2L, live.single().matchId)
     }
 }

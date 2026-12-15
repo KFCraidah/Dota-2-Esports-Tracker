@@ -200,6 +200,23 @@ itself: the five accounts that played the team's last game. The app does not
 do this because it would cost one `/matches/{id}` request per team, and that
 answer has the opposite flaw — it counts stand-ins as members.
 
+## 4d. Games between two unregistered teams are not listed
+
+A tournament game is sometimes returned with no team registered on either
+side: `radiant_name` and `dire_name` are both missing. Measured on 15.12.2026,
+3 of the 100 games in `/proMatches` were like this, and 0 of the 3 tournament
+games in `/live`.
+
+The app can only render such a game as "Unknown team vs Unknown team". There
+is no team to tap through to, no team to favourite, and the series winner
+cannot be trusted either, because wins are counted per team identity. The row
+carries no information at all, so the list leaves it out. One named side is
+still enough to keep the game: the other side is then simply its opponent.
+
+The filter sits in the repositories (`MatchesRepository.getProMatchSeries`
+and `toLiveProMatches`), not in the UI, so both screens and the notification
+code see the same filtered data.
+
 ## 5. Rate limits
 
 OpenDota's free tier allows roughly 60 requests per minute and 3000 per day
