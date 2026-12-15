@@ -1,0 +1,96 @@
+﻿{
+    "total":  1,
+    "p":  1,
+    "ps":  500,
+    "paging":  {
+                   "pageIndex":  1,
+                   "pageSize":  500,
+                   "total":  1
+               },
+    "effortTotal":  30,
+    "debtTotal":  30,
+    "issues":  [
+                   {
+                       "key":  "AaJ7dQOpbpwonfn7ApvB",
+                       "rule":  "xml:S5332",
+                       "severity":  "MINOR",
+                       "component":  "KFCraidah_Dota-2-Esports-Tracker:app/src/main/AndroidManifest.xml",
+                       "project":  "KFCraidah_Dota-2-Esports-Tracker",
+                       "line":  9,
+                       "hash":  "bf5ce6b0dd076e77b0f0bba7a3afe2e3",
+                       "textRange":  {
+                                         "startLine":  9,
+                                         "endLine":  9,
+                                         "startOffset":  5,
+                                         "endOffset":  16
+                                     },
+                       "flows":  [
+
+                                 ],
+                       "status":  "OPEN",
+                       "message":  "\"usesCleartextTraffic\" is implicitly enabled for older Android versions. Make sure allowing clear-text traffic is safe here.",
+                       "effort":  "30min",
+                       "debt":  "30min",
+                       "author":  "errasane@student.jyu.fi",
+                       "tags":  [
+                                    "android",
+                                    "cryptography",
+                                    "cwe",
+                                    "former-hotspot"
+                                ],
+                       "creationDate":  "2026-12-10T21:43:05+0000",
+                       "updateDate":  "2026-12-15T20:46:15+0000",
+                       "type":  "VULNERABILITY",
+                       "organization":  "kfcraidah",
+                       "codeVariants":  [
+
+                                        ],
+                       "cleanCodeAttribute":  "COMPLETE",
+                       "cleanCodeAttributeCategory":  "INTENTIONAL",
+                       "impacts":  [
+                                       {
+                                           "softwareQuality":  "SECURITY",
+                                           "severity":  "LOW"
+                                       }
+                                   ],
+                       "issueStatus":  "OPEN",
+                       "projectName":  "Dota-2-Esports-Tracker",
+                       "internalTags":  [
+
+                                        ],
+                       "lastChangeAnalysisUuid":  "0f91904b-0028-408d-93bb-b53d74900ed0",
+                       "lastChangeSource":  "ANALYSIS",
+                       "producer":  "SCANNER"
+                   }
+               ],
+    "components":  [
+                       {
+                           "organization":  "kfcraidah",
+                           "key":  "KFCraidah_Dota-2-Esports-Tracker",
+                           "uuid":  "AaJ7dJQXxGJxALwiVyx1",
+                           "enabled":  true,
+                           "qualifier":  "TRK",
+                           "name":  "Dota-2-Esports-Tracker",
+                           "longName":  "Dota-2-Esports-Tracker"
+                       },
+                       {
+                           "organization":  "kfcraidah",
+                           "key":  "KFCraidah_Dota-2-Esports-Tracker:app/src/main/AndroidManifest.xml",
+                           "uuid":  "AaJ7dQD0bpwonfn7Apu-",
+                           "enabled":  true,
+                           "qualifier":  "FIL",
+                           "name":  "AndroidManifest.xml",
+                           "longName":  "app/src/main/AndroidManifest.xml",
+                           "path":  "app/src/main/AndroidManifest.xml"
+                       }
+                   ],
+    "organizations":  [
+                          {
+                              "key":  "kfcraidah",
+                              "name":  "Eeli RÃ¤sÃ¤nen"
+                          }
+                      ],
+    "facets":  [
+
+               ]
+}
